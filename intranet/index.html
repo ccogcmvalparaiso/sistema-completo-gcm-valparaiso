@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intranet Corporativa — GCM Valparaíso de Goiás</title>
+  <link rel="icon" type="image/png" href="../icon-192.png" />
+  <link rel="stylesheet" href="./intranet.css?v=10" />
+</head>
+<body>
+
+  <!-- TELA DE LOGIN INDEPENDENTE (CASO ACESSE /intranet/ DIRETAMENTE) -->
+  <div class="login-gate oculto" id="loginGate">
+    <div class="login-topbar">
+      <div class="login-topbar-brand">
+        <img src="../logo.png" alt="Brasão GCM" />
+        <div>
+          <strong>INTRANET — GCM VALPARAÍSO DE GOIÁS</strong>
+          <span>Acesso Restrito aos Servidores (LC nº 102/2017)</span>
+        </div>
+      </div>
+      <a href="../index.html" class="btn btn-outline" style="text-decoration:none;">&larr; Portal Público</a>
+    </div>
+    <div class="login-center">
+      <div class="login-card">
+        <div class="login-card-head">
+          <img src="../logo.png" alt="Brasão GCM Valparaíso" />
+          <h1>Intranet GCM</h1>
+          <p>Informe sua matrícula ou login e senha funcional</p>
+        </div>
+        <form class="login-form" id="formGateLogin">
+          <div>
+            <label for="gateUsuario">Matrícula / Login</label>
+            <input type="text" id="gateUsuario" placeholder="Ex.: administrador" required autocomplete="username" />
+          </div>
+          <div>
+            <label for="gateSenha">Senha</label>
+            <input type="password" id="gateSenha" placeholder="Digite sua senha" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn-login-submit">Entrar na Intranet</button>
+        </form>
+        <div class="login-error" id="gateError"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APLICATIVO DA INTRANET -->
+  <div class="app-shell oculto" id="appShell">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <img src="../logo.png" alt="Brasão GCM" />
+        <div>
+          <strong>INTRANET GCM</strong>
+          <span>Valparaíso de Goiás &bull; LC 102/2017</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-menu" id="sidebarMenu">
+        <div class="menu-group-label">Painel e Sistemas</div>
+        <button class="nav-btn active" data-mod="dashboard"><span>Painel Geral e Sistemas</span></button>
+
+        <div class="menu-group-label" id="lblDirGeral">Direção-Geral (Art. 6º, I)</div>
+        <button class="nav-btn" data-mod="comando" data-req="comando"><span>Gabinete do Comando</span></button>
+        <button class="nav-btn" data-mod="subcomando" data-req="subcomando"><span>Gabinete do Subcomando</span></button>
+
+        <div class="menu-group-label" id="lblDirSetorial">Direção Setorial (Art. 6º, II)</div>
+        <button class="nav-btn" data-mod="pessoal_rh" data-req="pessoal_rh"><span>RH, Efetivo e Carreira</span></button>
+        <button class="nav-btn" data-mod="logistica_licitacoes" data-req="logistica_licitacoes"><span>Logística, Armamento e Licitações</span></button>
+        <button class="nav-btn" data-mod="operacoes" data-req="operacoes"><span>Inspetoria de Operações</span></button>
+        <button class="nav-btn" data-mod="capacitacao" data-req="capacitacao"><span>Capacitação e Treinamento</span></button>
+
+        <div class="menu-group-label" id="lblEspeciais">Órgãos Especiais e Comunicação</div>
+        <button class="nav-btn" data-mod="corregedoria" data-req="corregedoria"><span>Corregedoria GCM</span><span class="nav-pill-count" id="pillCorreg">0</span></button>
+        <button class="nav-btn" data-mod="ouvidoria" data-req="ouvidoria"><span>Ouvidoria GCM</span><span class="nav-pill-count" id="pillOuv">0</span></button>
+        <button class="nav-btn" data-mod="ascom" data-req="ascom"><span>Comunicação e Portal Público</span></button>
+
+        <div class="menu-group-label">Servidor e Administração</div>
+        <button class="nav-btn" data-mod="agente" data-req="agente"><span>Área do Agente / Servidor</span></button>
+        <button class="nav-btn" data-mod="admin_usuarios" data-req="admin_only"><span>Contas e Permissões (Admin)</span></button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <a href="../index.html" class="btn btn-dourado" style="text-decoration:none; width:100%;">Ver Portal Público</a>
+        <button class="btn btn-outline" id="btnSairIntranet" style="width:100%; background:rgba(255,255,255,0.1); color:#fff; border-color:rgba(255,255,255,0.25);">Sair da Intranet</button>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn-mobile-menu" id="btnMobileMenu" aria-label="Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="topbar-title">
+            <strong id="topbarModTitle">Painel Geral da Intranet</strong>
+            <span>Guarda Civil Municipal de Valparaíso de Goiás</span>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="user-chip">
+            <strong id="chipNome">Servidor</strong>
+            <span id="chipCargo">Perfil</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="main-content">
+
+        <!-- ================================================================
+             MÓDULO 0: PAINEL GERAL + INTERCALAÇÃO ESCALA E CCO
+             ================================================================ -->
+        <section class="mod-view active" id="mod-dashboard">
+          <div class="hero-banner">
+            <div>
+              <h2 id="dashWelcomeTitle">Bem-vindo à Intranet da GCM Valparaíso de Goiás</h2>
+              <p id="dashWelcomeSub">Ambiente unificado estruturado na Lei Complementar nº 102/2017 com controle de acesso por setor e integração direta aos sistemas de Escala e Ponto e CCO Viaturas.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <span class="badge b-amarelo" id="dashBadgeEscala" style="padding:6px 12px; font-size:12px;">Escala: -</span>
+              <span class="badge b-azul" id="dashBadgeCCO" style="padding:6px 12px; font-size:12px;">CCO: -</span>
+            </div>
+          </div>
+
+          <!-- HUB DOS SISTEMAS OPERACIONAIS INTEGRADOS (INTERCALAÇÃO AUTOMÁTICA + VIA LOGIN) -->
+          <div class="systems-hub-grid">
+            <div class="sys-card">
+              <div class="sys-card-head">
+                <img src="../escala/icon-192.png" alt="Ícone Escala e Ponto" />
+                <div>
+                  <h3>Sistema de Escala, Cartão Programa e Ponto</h3>
+                  <small id="cardDescEscala">Acesso integrado conforme seu nível hierárquico.</small>
+                </div>
+              </div>
+              <p style="font-size:13px; color:#4b5a6b;">Escala 24x72 e expediente administrativo, registro de entrada e saída com foto e GPS, banco de horas, permutas, auditoria de 30 dias e relatórios em PDF.</p>
+              <div class="sys-card-actions">
+                <button class="btn btn-azul" id="btnAbrirEscalaAuto">Acessar Escala (Automático)</button>
+                <button class="btn btn-outline" id="btnAbrirEscalaLogin">Abrir Tela de Login da Escala</button>
+              </div>
+            </div>
+
+            <div class="sys-card">
+              <div class="sys-card-head">
+                <img src="../cco/icon-192.png" alt="Ícone CCO Viaturas" />
+                <div>
+                  <h3>Sistema CCO Viaturas — Centro de Controle</h3>
+                  <small id="cardDescCCO">Acesso integrado conforme seu nível operacional.</small>
+                </div>
+              </div>
+              <p style="font-size:13px; color:#4b5a6b;">Monitoramento de viaturas em tempo real, despacho de ocorrências (153), setores de patrulhamento, efetivo de plantão e relatórios do Centro de Operações.</p>
+              <div class="sys-card-actions">
+                <button class="btn btn-azul" id="btnAbrirCCOAuto">Acessar CCO (Automático)</button>
+                <button class="btn btn-outline" id="btnAbrirCCOLogin">Abrir Tela de Login do CCO</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="dashKpis"></div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <h3>Diretrizes e Normas Recentes do Comando</h3>
+              <div id="dashDiretrizesList"></div>
+            </div>
+            <div class="panel">
+              <h3>Resumo da Estrutura Legal (LC nº 102/2017)</h3>
+              <ul style="padding-left:18px; font-size:13px; color:#4b5a6b; display:flex; flex-direction:column; gap:6px;">
+                <li><strong>Direção-Geral (Art. 6º, I):</strong> Gabinete do Comando e Gabinete do Subcomando;</li>
+                <li><strong>Direção Setorial (Art. 6º, II):</strong> Inspetoria de Pessoal e Logística e Inspetoria de Operações;</li>
+                <li><strong>Assessorias (Art. 7º):</strong> Assessoria de Capacitação e Treinamento e Assessoria de Comunicação;</li>
+                <li><strong>Órgãos Especiais (Art. 6º, IV):</strong> Corregedoria (controle interno) e Ouvidoria (controle externo), com independência funcional;</li>
+                <li><strong>Efetivo Legal (Art. 31, § 4º):</strong> Limite de 469 cargos efetivos de Agente da Guarda Municipal.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 1: GABINETE DO COMANDO (Art. 7º, I; Art. 9º e 10)
+             ================================================================ -->
+        <section class="mod-view" id="mod-comando">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">LC nº 102/2017 &bull; Art. 7º, I; Art. 9º e Art. 10</span>
+              <h2>Gabinete do Comando da Guarda Municipal</h2>
+              <p>Emissão de diretrizes, ordens gerais, Normas Gerais de Ação (NGA), Manuais de Instrução e publicação oficial em Atos Normativos do Portal Público.</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Emitir Diretriz, Ordem Geral ou Norma Geral de Ação (NGA)</h3>
+            <form id="formComandoDiretriz" class="form-grid">
+              <div class="fg">
+                <label for="cmdNumero">Número do Ato / Diretriz *</label>
+                <input type="text" id="cmdNumero" placeholder="Ex.: NGA nº 003/2026 ou Portaria nº 12/2026" required />
+              </div>
+              <div class="fg">
+                <label for="cmdTipo">Espécie Normativa *</label>
+                <select id="cmdTipo" required>
+                  <option value="Norma Geral de Ação">Norma Geral de Ação (NGA)</option>
+                  <option value="Ordem Geral">Ordem Geral do Comando</option>
+                  <option value="Manual / POP">Manual de Instrução / POP</option>
+                  <option value="Resolução / Portaria">Resolução / Portaria Interna</option>
+                </select>
+              </div>
+              <div class="fg full">
+                <label for="cmdTitulo">Ementa / Título *</label>
+                <input type="text" id="cmdTitulo" placeholder="Descreva o objeto da diretriz ou norma" required />
+              </div>
+              <div class="fg full">
+                <label for="cmdConteudo">Texto / Determinação *</label>
+                <textarea id="cmdConteudo" rows="3" placeholder="Redija o conteúdo oficial da ordem ou norma..." required></textarea>
+              </div>
+              <div class="fg full">
+                <label class="check-item"><input type="checkbox" id="cmdPublicarPortal" /> Publicar também na aba "Atos Normativos" do Portal Público</label>
+              </div>
+              <div class="fg full" style="align-items:flex-end;">
+                <button type="submit" class="btn btn-azul">Registrar Diretriz do Comando</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:#f8fafc;">
+            <div>
+              <strong>Acompanhamento Direto do Comando (Art. 10, I e III)</strong>
+              <p style="margin:2px 0 0; font-size:12.5px; color:#4b5a6b;">Acesso administrativo imediato aos sistemas de Escala/Ponto e CCO Viaturas.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-azul btn-sm" id="btnCmdAbrirEscala">Abrir Escala e Ponto (Admin)</button>
+              <button type="button" class="btn btn-azul btn-sm" id="btnCmdAbrirCCO">Abrir CCO Viaturas (Admin)</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Diretrizes, NGA e Manuais Registrados</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Número</th><th>Tipo</th><th>Ementa</th><th>Data</th><th>Status</th><th>Ações</th></tr></thead>
+                <tbody id="tbodyComandoDiretrizes"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Propostas do Subcomando (Férias / Pessoal) e Providências Urgentes — Despacho do Comando (Art. 10, III, XI; Art. 11, IX)</h3>
+            <div class="table-wrap" style="margin-bottom:14px;">
+              <table class="table">
+                <thead><tr><th>Servidor / Equipe</th><th>Tipo</th><th>Período</th><th>Justificativa</th><th>Status</th><th>Decisão do Comando</th></tr></thead>
+                <tbody id="tbodyCmdApreciacaoFerias"></tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Tipo (Art. 11, IX)</th><th>Providência Urgente do Subcomando</th><th>Data</th><th>Ciência</th><th>Ação</th></tr></thead>
+                <tbody id="tbodyCmdCienciaUrgencias"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <h3>Despachar Processo / Proposta (Art. 10, II, IV e V)</h3>
+              <form id="formComandoDespacho" class="form-grid">
+                <div class="fg">
+                  <label for="cmdDspProt">Protocolo / Processo *</label>
+                  <input type="text" id="cmdDspProt" placeholder="Ex.: PROC-GCM-014/2026" required />
+                </div>
+                <div class="fg">
+                  <label for="cmdDspCat">Matéria (Art. 10) *</label>
+                  <select id="cmdDspCat" required>
+                    <option value="Efetivo e Orçamento (Art. 10, II)">Efetivo, Orçamento e Legislação (Art. 10, II)</option>
+                    <option value="Distribuição de Recursos (Art. 10, III)">Distribuição de Recursos Humanos/Materiais (Art. 10, III)</option>
+                    <option value="Despacho em Processo / Ofício (Art. 10, IV e V)">Despacho em Processo / Documentação (Art. 10, IV-V)</option>
+                    <option value="Penalidade / Disciplina (Art. 10, VI)">Proposta / Aplicação de Penalidade (Art. 10, VI)</option>
+                    <option value="Cooperação Interinstitucional (Art. 10, XIII)">Cooperação com Órgãos Públicos (Art. 10, XIII)</option>
+                  </select>
+                </div>
+                <div class="fg full">
+                  <label for="cmdDspAssunto">Assunto / Objeto *</label>
+                  <input type="text" id="cmdDspAssunto" placeholder="Resumo do processo ou proposta encaminhada" required />
+                </div>
+                <div class="fg">
+                  <label for="cmdDspDecisao">Decisão / Manifestação *</label>
+                  <select id="cmdDspDecisao" required>
+                    <option value="Deferido / Aprovado">Deferido / Aprovado</option>
+                    <option value="Opinar Favoravelmente ao Executivo">Opinar Favoravelmente ao Executivo</option>
+                    <option value="Encaminhado para Diligência / Setor">Encaminhado para Diligência / Setor</option>
+                    <option value="Indeferido / Arquivado">Indeferido / Arquivado</option>
+                  </select>
+                </div>
+                <div class="fg full">
+                  <label for="cmdDspTexto">Texto do Despacho / Fundamentação *</label>
+                  <textarea id="cmdDspTexto" rows="3" placeholder="Redija o despacho oficial do Comandante..." required></textarea>
+                </div>
+                <div class="fg full" style="align-items:flex-end;">
+                  <button type="submit" class="btn btn-azul">Registrar Despacho</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h3>Reuniões Periódicas do Comando (Art. 10, XII)</h3>
+              <form id="formComandoReuniao" class="form-grid">
+                <div class="fg">
+                  <label for="cmdReuData">Data da Reunião *</label>
+                  <input type="date" id="cmdReuData" required />
+                </div>
+                <div class="fg">
+                  <label for="cmdReuOrgao">Órgãos / Participantes *</label>
+                  <input type="text" id="cmdReuOrgao" placeholder="Ex.: Subcomando, Inspetorias e Chefes de Equipe" required />
+                </div>
+                <div class="fg full">
+                  <label for="cmdReuPauta">Pauta Principal *</label>
+                  <input type="text" id="cmdReuPauta" placeholder="Assuntos tratados na reunião periódica" required />
+                </div>
+                <div class="fg full">
+                  <label for="cmdReuEnc">Encaminhamentos e Deliberações *</label>
+                  <textarea id="cmdReuEnc" rows="3" required></textarea>
+                </div>
+                <div class="fg full" style="align-items:flex-end;">
+                  <button type="submit" class="btn btn-azul">Registrar Ata / Reunião</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Despachos de Processos e Atas de Reuniões do Comando</h3>
+            <div class="table-wrap" style="margin-bottom:14px;">
+              <table class="table">
+                <thead><tr><th>Protocolo</th><th>Matéria</th><th>Assunto / Despacho</th><th>Decisão</th><th>Data</th><th>PDF</th></tr></thead>
+                <tbody id="tbodyComandoDespachos"></tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Data</th><th>Participantes / Órgãos</th><th>Pauta e Encaminhamentos</th></tr></thead>
+                <tbody id="tbodyComandoReunioes"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 2: GABINETE DO SUBCOMANDO (Art. 7º, II; Art. 11)
+             ================================================================ -->
+        <section class="mod-view" id="mod-subcomando">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">LC nº 102/2017 &bull; Art. 7º, II; Art. 11</span>
+              <h2>Gabinete do Subcomando</h2>
+              <p>Coordenação das Inspetorias, acompanhamento de ocorrências de destaque (operacionais, policiais ou judiciárias) e propostas de distribuição de pessoal, férias e benefícios.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <h3>Registrar Ocorrência de Destaque (Art. 11, II e VIII)</h3>
+              <form id="formSubOcorrencia" class="form-grid">
+                <div class="fg">
+                  <label for="subOcTipo">Natureza *</label>
+                  <select id="subOcTipo" required>
+                    <option value="Acompanhamento Operacional">Acompanhamento Operacional</option>
+                    <option value="Ocorrência Policial / Flagrante">Ocorrência Policial / Flagrante</option>
+                    <option value="Demanda Judiciária / Administrativa">Demanda Judiciária / Administrativa</option>
+                    <option value="Ordem de Disciplina / Serviços Gerais">Ordem de Disciplina / Serviços Gerais</option>
+                  </select>
+                </div>
+                <div class="fg">
+                  <label for="subOcSetor">Setor / Inspetoria *</label>
+                  <input type="text" id="subOcSetor" placeholder="Ex.: Inspetoria de Operações" required />
+                </div>
+                <div class="fg full">
+                  <label for="subOcTitulo">Resumo do Fato *</label>
+                  <input type="text" id="subOcTitulo" placeholder="Título objetivo da ocorrência ou providência" required />
+                </div>
+                <div class="fg full">
+                  <label for="subOcDetalhes">Providências Adotadas *</label>
+                  <textarea id="subOcDetalhes" rows="3" required></textarea>
+                </div>
+                <div class="fg full" style="align-items:flex-end;">
+                  <button type="submit" class="btn btn-azul">Registrar Acompanhamento</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h3>Proposta de Distribuição de Pessoal / Férias (Art. 11, V)</h3>
+              <form id="formSubFerias" class="form-grid">
+                <div class="fg">
+                  <label for="subFerServidor">Servidor ou Equipe *</label>
+                  <input type="text" id="subFerServidor" placeholder="Nome / Matrícula ou Equipe" required />
+                </div>
+                <div class="fg">
+                  <label for="subFerTipo">Tipo de Proposta *</label>
+                  <select id="subFerTipo" required>
+                    <option value="Escala de Férias">Escala de Férias</option>
+                    <option value="Mudança de Distribuição de Pessoal">Mudança de Distribuição de Pessoal</option>
+                    <option value="Concessão de Benefício / Licença">Concessão de Benefício / Licença</option>
+                  </select>
+                </div>
+                <div class="fg full">
+                  <label for="subFerPeriodo">Período / Vigência *</label>
+                  <input type="text" id="subFerPeriodo" placeholder="Ex.: Janeiro/2027 (30 dias)" required />
+                </div>
+                <div class="fg full">
+                  <label for="subFerJust">Justificativa ao Comando *</label>
+                  <textarea id="subFerJust" rows="3" required></textarea>
+                </div>
+                <div class="fg full" style="align-items:flex-end;">
+                  <button type="submit" class="btn btn-azul">Encaminhar Proposta ao Comando</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Ocorrências de Destaque e Propostas de Pessoal/Férias</h3>
+            <div class="table-wrap" style="margin-bottom:14px;">
+              <table class="table">
+                <thead><tr><th>Natureza</th><th>Resumo</th><th>Setor</th><th>Data</th><th>Status</th></tr></thead>
+                <tbody id="tbodySubOcorrencias"></tbody>
+              </table>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Servidor / Equipe</th><th>Tipo</th><th>Período</th><th>Justificativa</th><th>Status</th></tr></thead>
+                <tbody id="tbodySubFerias"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:#f8fafc;">
+            <div>
+              <strong>Supervisão Operacional do Subcomando (Art. 11, I, II e IV)</strong>
+              <p style="margin:2px 0 0; font-size:12.5px; color:#4b5a6b;">Acompanhe em tempo real as escalas, o efetivo de plantão e o despacho de viaturas.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-azul btn-sm" id="btnSubAbrirEscala">Fiscalizar Escalas (Admin)</button>
+              <button type="button" class="btn btn-azul btn-sm" id="btnSubAbrirCCO">Acompanhar CCO Viaturas (Admin)</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Providência Urgente / Substituição Eventual do Comandante (Art. 11, III e IX)</h3>
+            <form id="formSubUrgencia" class="form-grid" style="margin-bottom:14px;">
+              <div class="fg">
+                <label for="subUrgTipo">Hipótese Legal *</label>
+                <select id="subUrgTipo" required>
+                  <option value="Providência Urgente (Art. 11, IX)">Providência Urgente na Ausência/Impedimento do Comandante (Art. 11, IX)</option>
+                  <option value="Substituição Legal do Comandante (Art. 11, III)">Substituição em Afastamento Legal do Comandante (Art. 11, III)</option>
+                  <option value="Atendimento a Integrante / Público (Art. 11, X)">Registro de Atendimento a Integrante / Público (Art. 11, X)</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label for="subUrgTitulo">Resumo da Medida / Atendimento *</label>
+                <input type="text" id="subUrgTitulo" placeholder="Descreva objetivamente a providência adotada" required />
+              </div>
+              <div class="fg full">
+                <label for="subUrgMedida">Detalhamento para Ciência do Comandante *</label>
+                <textarea id="subUrgMedida" rows="3" placeholder="Informe a decisão tomada e os dados para ciência imediata ao Comandante..." required></textarea>
+              </div>
+              <div class="fg full" style="align-items:flex-end;">
+                <button type="submit" class="btn btn-azul">Registrar Providência e Notificar Comando</button>
+              </div>
+            </form>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Tipo</th><th>Resumo / Medida Adotada</th><th>Data</th><th>Ciência do Comando</th></tr></thead>
+                <tbody id="tbodySubUrgencias"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 3: INSPETORIA DE PESSOAL — RH, CARREIRA E AVALIAÇÃO (Art. 12, III; Art. 22; Art. 25)
+             ================================================================ -->
+        <section class="mod-view" id="mod-pessoal_rh">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">LC nº 102/2017 &bull; Art. 12, III; Art. 22; Art. 25, VI; Art. 31</span>
+              <h2>Inspetoria de Pessoal — RH, Efetivo e Carreira</h2>
+              <p>Prontuários individuais, relação nominal para chamada de emergência, controle de exames toxicológicos (2 anos e 6 meses), apresentações em juízo e Avaliação de Desempenho Semestral (11 critérios legais).</p>
+            </div>
+          </div>
+
+          <div class="subtabs" id="rhSubtabs">
+            <button class="subtab-btn active" data-sub="rh-efetivo">Efetivo, Prontuários e Toxicológico</button>
+            <button class="subtab-btn" data-sub="rh-juizo">Apresentação em Juízo (Art. 12, III, f)</button>
+            <button class="subtab-btn" data-sub="rh-avaliacao">Avaliação de Desempenho (Art. 22)</button>
+          </div>
+
+          <!-- RH SUB 1 -->
+          <div class="subpanel active" id="sub-rh-efetivo">
+            <div class="panel">
+              <h3>Cadastrar / Atualizar Prontuário de Agente (Limite Legal: 469 cargos efetivos)</h3>
+              <form id="formRhEfetivo" class="form-grid-3">
+                <div class="fg"><label>Matrícula / Nº *</label><input type="text" id="rhMat" required placeholder="Ex.: 0050" /></div>
+                <div class="fg"><label>Nome Completo *</label><input type="text" id="rhNome" required /></div>
+                <div class="fg"><label>Cargo / Função *</label><input type="text" id="rhCargo" value="Agente da Guarda Municipal" required /></div>
+                <div class="fg"><label>Classe / Padrão</label><input type="text" id="rhClasse" value="Classe Inicial — Padrão I" /></div>
+                <div class="fg">
+                  <label>Estágio Probatório</label>
+                  <select id="rhEstagio">
+                    <option value="Em Curso">Em Curso (Art. 21, § único)</option>
+                    <option value="Estável / Confirmado">Estável / Confirmado</option>
+                  </select>
+                </div>
+                <div class="fg"><label>Equipe / Lotação</label><input type="text" id="rhEquipe" placeholder="Ex.: Equipe Alfa / Comando" /></div>
+                <div class="fg"><label>Telefone Chamada de Emergência *</label><input type="text" id="rhTel" required placeholder="(61) 99999-9999" /></div>
+                <div class="fg"><label>Endereço Residencial</label><input type="text" id="rhEnd" placeholder="Bairro / Cidade" /></div>
+                <div class="fg"><label>Data do Último Exame Toxicológico (Art. 25, VI)</label><input type="date" id="rhTox" /></div>
+                <div class="fg full" style="align-items:flex-end;">
+                  <button type="submit" class="btn btn-azul">Salvar Prontuário no Efetivo</button>
+                </div>
+              </form>
+            </div>
+            <div class="panel">
+              <h3>Relação Nominal do Efetivo e Controle Toxicológico (Periodicidade: 2 anos e 6 meses)</h3>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead><tr><th>Mat.</th><th>Nome / Cargo</th><th>Estágio / Equipe</th><th>Chamada de Emergência</th><th>Toxicológico (Art. 25, VI)</th><th>Ações</th></tr></thead>
+                  <tbody id="tbodyRhEfetivo"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- RH SUB 2 -->
+          <div class="subpanel" id="sub-rh-juizo">
+            <div class="panel">
+              <h3>Registrar Requisição / Apresentação em Juízo ou Autoridade</h3>
+              <form id="formRhJuizo" class="form-grid">
+                <div class="fg"><label>Agente Requisitado *</label><input type="text" id="juiAgente" required placeholder="Nome e Matrícula" /></div>
+                <div class="fg"><label>Órgão / Vara / Delegacia *</label><input type="text" id="juiOrgao" required placeholder="Ex.: 1ª Vara Criminal de Valparaíso" /></div>
+                <div class="fg"><label>Data e Hora da Audiência *</label><input type="text" id="juiData" required placeholder="Ex.: 20/01/2027 às 14h00" /></div>
+                <div class="fg"><label>Nº do Processo / Ofício</label><input type="text" id="juiProc" placeholder="Ex.: Processo nº 0000..." /></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-azul">Registrar Apresentação</button></div>
+              </form>
+            </div>
+            <div class="panel">
+              <h3>Controle de Apresentações em Juízo</h3>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead><tr><th>Agente</th><th>Autoridade Requisitante</th><th>Data/Hora</th><th>Processo/Ofício</th><th>Situação</th></tr></thead>
+                  <tbody id="tbodyRhJuizo"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- RH SUB 3: AVALIAÇÃO DE DESEMPENHO (11 CRITÉRIOS DO ART. 22 § 2º) -->
+          <div class="subpanel" id="sub-rh-avaliacao">
+            <div class="panel">
+              <h3>Comissão de Avaliação de Desempenho — Ficha Semestral (Art. 22 — Julho e Janeiro)</h3>
+              <p style="font-size:12.5px; color:#4b5a6b; margin-bottom:12px;">Avalie de 0 a 10 os 11 requisitos obrigatórios previstos no art. 22, § 2º, da Lei Complementar nº 102/2017 (sigilo garantido, assegurado acesso ao avaliado).</p>
+              <form id="formRhAvaliacao">
+                <div class="form-grid-3" style="margin-bottom:10px;">
+                  <div class="fg"><label>Agente Avaliado *</label><input type="text" id="avAgente" required placeholder="Nome e Matrícula" /></div>
+                  <div class="fg">
+                    <label>Semestre de Referência *</label>
+                    <select id="avSemestre">
+                      <option value="Janeiro/2027 (Ref. 2º Sem/2026)">Janeiro/2027 (Ref. 2º Sem/2026)</option>
+                      <option value="Julho/2027 (Ref. 1º Sem/2027)">Julho/2027 (Ref. 1º Sem/2027)</option>
+                    </select>
+                  </div>
+                  <div class="fg"><label>Comissão Avaliadora (3 Membros)</label><input type="text" id="avComissao" value="Comissão de Avaliação — LC 102/2017" /></div>
+                </div>
+                <div class="criterios-grid" id="criteriosAvaliacaoInputs"></div>
+                <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                  <button type="submit" class="btn btn-azul">Registrar Avaliação e Calcular Média</button>
+                </div>
+              </form>
+            </div>
+            <div class="panel">
+              <h3>Avaliações de Desempenho Registradas</h3>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead><tr><th>Agente</th><th>Semestre</th><th>Média Geral</th><th>Resultado</th><th>Ações</th></tr></thead>
+                  <tbody id="tbodyRhAvaliacoes"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 4: LOGÍSTICA, ARMAMENTO, PATRIMÔNIO E LICITAÇÕES (Art. 12, III, g-i; Art. 26 e 28)
+             ================================================================ -->
+        <section class="mod-view" id="mod-logistica_licitacoes">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">LC nº 102/2017 &bull; Art. 12, III, g–i; Art. 26 e Art. 28</span>
+              <h2>Logística, Armamento, Patrimônio e Licitações</h2>
+              <p>Controle de armamento, munições, IMPO/DEC e porte de arma, almoxarifado de fardamento azul-marinho, patrimônio e gestão de Licitações, PCA e Contratos (sincronizados com o Portal da Transparência).</p>
+            </div>
+          </div>
+
+          <div class="subtabs" id="logSubtabs">
+            <button class="subtab-btn active" data-sub="log-armamento">Armamento, Porte e Patrimônio</button>
+            <button class="subtab-btn" data-sub="log-licitacoes">Licitações, PCA e Contratos (Portal Público)</button>
+          </div>
+
+          <div class="subpanel active" id="sub-log-armamento">
+            <div class="panel">
+              <h3>Cadastrar Material, Armamento, Fardamento ou Patrimônio</h3>
+              <form id="formLogMaterial" class="form-grid-3">
+                <div class="fg">
+                  <label>Categoria *</label>
+                  <select id="logCat" required>
+                    <option value="Armamento Letal (Art. 26)">Armamento Letal (Art. 26)</option>
+                    <option value="IMPO / DEC">IMPO / DEC (Não Letal)</option>
+                    <option value="Munições / Carregadores">Munições / Carregadores</option>
+                    <option value="Fardamento (Art. 28)">Fardamento Azul-Marinho (Art. 28)</option>
+                    <option value="Viatura / Equipamento">Viatura / Rádio / Colete</option>
+                    <option value="Patrimônio Predial">Patrimônio Predial</option>
+                  </select>
+                </div>
+                <div class="fg"><label>Descrição do Item *</label><input type="text" id="logDesc" required placeholder="Ex.: Pistola 9mm / Colete Nível III-A" /></div>
+                <div class="fg"><label>Tombamento / Nº de Série *</label><input type="text" id="logPat" required placeholder="Ex.: PAT-GCM-015" /></div>
+                <div class="fg"><label>Cautela / Responsável *</label><input type="text" id="logResp" required placeholder="Servidor ou Reserva de Armamento" /></div>
+                <div class="fg">
+                  <label>Situação do Porte (Art. 26)</label>
+                  <select id="logPorte">
+                    <option value="Regular / Autorizado">Regular / Autorizado</option>
+                    <option value="Suspenso — Restrição Médica">Suspenso — Restrição Médica</option>
+                    <option value="Suspenso — Decisão Judicial">Suspenso — Decisão Judicial</option>
+                    <option value="Suspenso — Corregedoria">Suspenso — Corregedoria</option>
+                    <option value="Não se aplica">Não se aplica</option>
+                  </select>
+                </div>
+                <div class="fg">
+                  <label>Status do Item</label>
+                  <select id="logSit">
+                    <option value="Em Uso / Cautelado">Em Uso / Cautelado</option>
+                    <option value="Disponível na Reserva">Disponível na Reserva</option>
+                    <option value="Em Manutenção">Em Manutenção</option>
+                  </select>
+                </div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-azul">Registrar no Inventário</button></div>
+              </form>
+            </div>
+            <div class="panel">
+              <h3>Inventário de Armamento, Materiais e Patrimônio</h3>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead><tr><th>Categoria</th><th>Descrição</th><th>Série/Patrimônio</th><th>Responsável</th><th>Porte (Art. 26)</th><th>Situação</th></tr></thead>
+                  <tbody id="tbodyLogMaterial"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="subpanel" id="sub-log-licitacoes">
+            <div class="grid-2">
+              <div class="panel">
+                <h3>Publicar / Atualizar Licitação ou PCA (Transparência)</h3>
+                <form id="formLogLicitacao" class="form-grid">
+                  <div class="fg full"><label>Categoria / Processo *</label><input type="text" id="licCat" required placeholder="Ex.: Pregão Eletrônico nº 05/2026 — Fardamento" /></div>
+                  <div class="fg full"><label>Objeto / Descrição *</label><textarea id="licDesc" rows="3" required></textarea></div>
+                  <div class="fg">
+                    <label>Situação *</label>
+                    <select id="licStatus">
+                      <option value="Em Andamento">Em Andamento</option>
+                      <option value="Homologada / Concluída">Homologada / Concluída</option>
+                      <option value="Deserta / Fracassada">Deserta / Fracassada</option>
+                      <option value="Prevista no PCA">Prevista no PCA</option>
+                    </select>
+                  </div>
+                  <div class="fg" style="justify-content:flex-end;"><button type="submit" class="btn btn-azul">Publicar no Portal Público</button></div>
+                </form>
+              </div>
+              <div class="panel">
+                <h3>Publicar Contrato / Pagamento (Ordem Cronológica)</h3>
+                <form id="formLogContrato" class="form-grid">
+                  <div class="fg full"><label>Categoria / Nº Contrato *</label><input type="text" id="cntCat" required placeholder="Ex.: Contrato nº 02/2026 — Manutenção de Viaturas" /></div>
+                  <div class="fg full"><label>Descrição *</label><textarea id="cntDesc" rows="3" required></textarea></div>
+                  <div class="fg"><label>Status *</label><input type="text" id="cntStatus" value="Vigente / Ordem Regular" required /></div>
+                  <div class="fg" style="justify-content:flex-end;"><button type="submit" class="btn btn-azul">Publicar em Contratos</button></div>
+                </form>
+              </div>
+            </div>
+            <div class="panel">
+              <h3>Itens Publicados no Portal da Transparência</h3>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead><tr><th>Tipo</th><th>Título / Categoria</th><th>Descrição</th><th>Status</th></tr></thead>
+                  <tbody id="tbodyLogPortal"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 5: INSPETORIA DE OPERAÇÕES (Art. 7º, IV; Art. 12, IV)
+             ================================================================ -->
+        <section class="mod-view" id="mod-operacoes">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">LC nº 102/2017 &bull; Art. 7º, IV; Art. 12, IV</span>
+              <h2>Inspetoria de Operações</h2>
+              <p>Ordens de Serviço Operacionais (OSO), supervisão de equipes e postos, normas do Telefone 153 e radiocomunicação, estatística operacional e acesso direto à Escala e CCO.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-dourado" id="btnOpAbrirCCO">Abrir CCO Viaturas</button>
+              <button class="btn btn-azul" id="btnOpAbrirEscala">Abrir Escala e Ponto</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <h3>Emitir Ordem de Serviço Operacional — OSO (Art. 12, IV, e)</h3>
+              <form id="formOpOso" class="form-grid">
+                <div class="fg"><label>Número da OSO *</label><input type="text" id="osoNum" required placeholder="Ex.: OSO nº 002/2026" /></div>
+                <div class="fg"><label>Equipes / Postos *</label><input type="text" id="osoEq" required placeholder="Ex.: Alfa e Bravo — Escolas Etapa A" /></div>
+                <div class="fg full"><label>Missão / Operação *</label><input type="text" id="osoTit" required placeholder="Ex.: Segurança em Evento Municipal" /></div>
+                <div class="fg full"><label>Canal de Rádio / 153 e Orientações *</label><textarea id="osoOri" rows="3" required></textarea></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-azul">Emitir OSO</button></div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h3>Registrar Estatística Operacional (Art. 12, IV, g)</h3>
+              <form id="formOpEstat" class="form-grid">
+                <div class="fg"><label>Período de Referência *</label><input type="text" id="estPer" required placeholder="Ex.: Janeiro/2027" /></div>
+                <div class="fg"><label>Rondas Escolares (Art. 5º, XVIII)</label><input type="number" id="estEsc" value="0" min="0" /></div>
+                <div class="fg"><label>Rondas Patrimoniais</label><input type="number" id="estPat" value="0" min="0" /></div>
+                <div class="fg"><label>Ocorrências Atendidas (153)</label><input type="number" id="est153" value="0" min="0" /></div>
+                <div class="fg"><label>Apoio a Grandes Eventos</label><input type="number" id="estEvt" value="0" min="0" /></div>
+                <div class="fg"><label>Observações</label><input type="text" id="estObs" placeholder="Resumo do período" /></div>
+                <div class="fg full"><label class="check-item"><input type="checkbox" id="estPubPortal" /> Publicar consolidado em "Relatórios de Gestão" no Portal Público</label></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-azul">Salvar Estatística</button></div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Ordens de Serviço Operacionais Emitidas</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>OSO</th><th>Missão</th><th>Equipes/Postos</th><th>Data</th><th>Ações</th></tr></thead>
+                <tbody id="tbodyOpOso"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 6: ASSESSORIA DE CAPACITAÇÃO E TREINAMENTO (Art. 13, 19, 34)
+             ================================================================ -->
+        <section class="mod-view" id="mod-capacitacao">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">LC nº 102/2017 &bull; Art. 7º, II, b; Art. 13; Art. 19; Art. 34</span>
+              <h2>Assessoria de Capacitação e Treinamento</h2>
+              <p>Planejamento de cursos de formação (Matriz Curricular Nacional), atualização e aperfeiçoamento para progressão funcional (Art. 21, III), calendário de instruções e registro de instrutores.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <h3>Cadastrar Curso / Instrução Operacional</h3>
+              <form id="formCapCurso" class="form-grid">
+                <div class="fg full"><label>Nome do Curso / Instrução *</label><input type="text" id="capNome" required placeholder="Ex.: Reciclagem em Tiro Defensivo / IMPO" /></div>
+                <div class="fg">
+                  <label>Modalidade *</label>
+                  <select id="capTipo">
+                    <option value="Formação (Matriz Nacional)">Formação (Matriz Nacional)</option>
+                    <option value="Atualização Obrigatória (Art. 21, III)">Atualização Obrigatória (Art. 21, III)</option>
+                    <option value="Especialização Operacional">Especialização Operacional</option>
+                    <option value="Seminário / Palestra">Seminário / Palestra</option>
+                  </select>
+                </div>
+                <div class="fg"><label>Carga Horária *</label><input type="text" id="capCh" required placeholder="Ex.: 40h" /></div>
+                <div class="fg"><label>Instrutor / Instituição *</label><input type="text" id="capInst" required /></div>
+                <div class="fg"><label>Período / Calendário *</label><input type="text" id="capPer" required placeholder="Ex.: Março/2027" /></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-azul">Cadastrar Curso</button></div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h3>Registrar Instrutor / Professor (Art. 13, V)</h3>
+              <form id="formCapInstrutor" class="form-grid">
+                <div class="fg full"><label>Nome Completo do Instrutor *</label><input type="text" id="instNome" required /></div>
+                <div class="fg full"><label>Especialidade / Disciplina *</label><input type="text" id="instEsp" required placeholder="Ex.: Legislação Penal, IMPO/DEC, Trânsito" /></div>
+                <div class="fg full"><label>Contato / Órgão de Origem *</label><input type="text" id="instCont" required /></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-azul">Registrar Instrutor</button></div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Calendário de Cursos e Instruções</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Curso</th><th>Modalidade</th><th>Carga</th><th>Instrutor</th><th>Período</th><th>Status</th></tr></thead>
+                <tbody id="tbodyCapCursos"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 7: CORREGEDORIA GCM (Órgão Especial — Art. 7º, § 3º; Art. 15)
+             ================================================================ -->
+        <section class="mod-view" id="mod-corregedoria">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">LC nº 102/2017 &bull; Art. 7º, V e § 3º; Art. 15; Art. 26; Art. 29</span>
+              <h2>Corregedoria — Controle Interno Independente</h2>
+              <p>Apuração de infrações disciplinares, sindicâncias, PAD, visitas de inspeção/correições, acompanhamento de estágio probatório, denúncias encaminhadas pela Ouvidoria (Art. 15, XIII) e relatórios circunstanciados de disparo de arma de fogo em via pública (Art. 15, XII).</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <h3>Instaurar Procedimento Correcional (Art. 15)</h3>
+              <form id="formCorregProc" class="form-grid">
+                <div class="fg">
+                  <label>Tipo de Procedimento *</label>
+                  <select id="corTipo">
+                    <option value="Sindicância Administrativa">Sindicância Administrativa</option>
+                    <option value="Processo Administrativo Disciplinar (PAD)">Processo Administrativo Disciplinar (PAD)</option>
+                    <option value="Visita de Inspeção / Correição">Visita de Inspeção / Correição (Art. 15, III)</option>
+                    <option value="Investigação Social / Estágio Probatório">Investigação Social / Estágio Probatório (Art. 15, V–VI)</option>
+                    <option value="Pedido de Suspensão Preventiva / Porte">Suspensão Preventiva / Porte de Arma (Art. 15, X / Art. 26)</option>
+                  </select>
+                </div>
+                <div class="fg"><label>Origem / Protocolo Ouvidoria</label><input type="text" id="corOrigem" placeholder="Ex.: Ofício / GCM-VAL-..." /></div>
+                <div class="fg full"><label>Assunto / Envolvido (Sigiloso) *</label><input type="text" id="corAssunto" required /></div>
+                <div class="fg full"><label>Síntese / Despacho Inicial *</label><textarea id="corSintese" rows="3" required></textarea></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-azul">Instaurar Procedimento</button></div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h3>Relatório de Disparo de Arma de Fogo em Via Pública (Art. 15, XII)</h3>
+              <form id="formCorregDisparo" class="form-grid">
+                <div class="fg"><label>Agente Envolvido (Matrícula) *</label><input type="text" id="dispAgente" required /></div>
+                <div class="fg"><label>Data e Local do Fato *</label><input type="text" id="dispLocal" required placeholder="Data, hora e bairro" /></div>
+                <div class="fg">
+                  <label>Houve Vítimas? *</label>
+                  <select id="dispVitimas">
+                    <option value="Sem vítimas">Sem vítimas</option>
+                    <option value="Com vítima(s) — Encaminhado à Autoridade Policial">Com vítima(s)</option>
+                  </select>
+                </div>
+                <div class="fg"><label>Arma / Nº de Série</label><input type="text" id="dispArma" placeholder="Calibre / Patrimônio" /></div>
+                <div class="fg full"><label>Relatório Circunstanciado e Justificativa Técnica *</label><textarea id="dispRelato" rows="3" required></textarea></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-vermelho">Registrar Relatório de Disparo</button></div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Sindicâncias, PADs e Denúncias Recebidas da Ouvidoria</h3>
+            <div class="table-wrap" style="margin-bottom:14px;">
+              <table class="table">
+                <thead><tr><th>Protocolo</th><th>Tipo</th><th>Origem</th><th>Assunto / Síntese</th><th>Status</th><th>Ações</th></tr></thead>
+                <tbody id="tbodyCorregProcs"></tbody>
+              </table>
+            </div>
+            <h3>Relatórios de Disparo de Arma de Fogo (Art. 15, XII)</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Data Registro</th><th>Agente</th><th>Local</th><th>Vítimas</th><th>Relato / Parecer</th></tr></thead>
+                <tbody id="tbodyCorregDisparos"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 8: OUVIDORIA GCM (Integrado à Linha do Tempo do Portal Público)
+             ================================================================ -->
+        <section class="mod-view" id="mod-ouvidoria">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">LC nº 102/2017 &bull; Art. 8º, Art. 16 e Art. 29</span>
+              <h2>Ouvidoria GCM — Gestão de Protocolos e Linha do Tempo</h2>
+              <p>Todas as manifestações registradas pelo cidadão no Portal Público (e pelos servidores na Ouvidoria Interna) aparecem aqui em tempo real. Atualize a etapa de tramitação para que o manifestante acompanhe na Linha do Tempo.</p>
+            </div>
+            <button class="btn btn-verde" id="btnOuvRelatorioPdf">Gerar Relatório Anual em PDF (Art. 16, VII)</button>
+          </div>
+
+          <div class="panel">
+            <h3>Fila de Manifestações Recebidas (Portal Público e Servidores)</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Protocolo</th><th>Tipo / Assunto</th><th>Manifestante</th><th>Etapa Atual / Setor</th><th>Ações de Tramitação</th></tr></thead>
+                <tbody id="tbodyOuvidoriaFila"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel" id="panelOuvTramitar" style="display:none; border-left:4px solid var(--dourado);">
+            <h3 id="ouvTramTitulo">Movimentar Tramitação do Protocolo</h3>
+            <p id="ouvTramRelato" style="font-size:13px; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--borda); margin-bottom:14px;"></p>
+            <form id="formOuvMovimentar" class="form-grid">
+              <input type="hidden" id="ouvTramProto" />
+              <div class="fg">
+                <label>Nova Etapa da Linha do Tempo *</label>
+                <select id="ouvTramEtapa">
+                  <option value="2">Etapa 2 — Triagem e Análise Preliminar (Ouvidoria)</option>
+                  <option value="3">Etapa 3 — Encaminhado ao Setor Competente</option>
+                  <option value="4">Etapa 4 — Em Averiguação e Diligência</option>
+                  <option value="5">Etapa 5 — Resposta Oficial e Conclusão</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label>Setor Responsável pelo Andamento *</label>
+                <select id="ouvTramSetor">
+                  <option value="Ouvidoria GCM">Ouvidoria GCM</option>
+                  <option value="Corregedoria GCM">Corregedoria GCM</option>
+                  <option value="Gabinete do Comando">Gabinete do Comando</option>
+                  <option value="Gabinete do Subcomando">Gabinete do Subcomando</option>
+                  <option value="Inspetoria de Operações">Inspetoria de Operações</option>
+                  <option value="Inspetoria de Pessoal e Logística">Inspetoria de Pessoal e Logística</option>
+                </select>
+              </div>
+              <div class="fg full">
+                <label>Despacho / Atualização Visível ao Cidadão na Linha do Tempo *</label>
+                <textarea id="ouvTramDespacho" rows="3" required placeholder="Informe o andamento, setor de análise ou a resposta oficial conclusiva..."></textarea>
+              </div>
+              <div class="fg full" style="flex-direction:row; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-outline" id="btnFecharOuvTram">Cancelar</button>
+                <button type="button" class="btn btn-vermelho" id="btnEnviarCorregedoria">Encaminhar à Corregedoria (Art. 16, IV)</button>
+                <button type="submit" class="btn btn-azul">Atualizar Linha do Tempo no Portal</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 9: COMUNICAÇÃO E PORTAL PÚBLICO — ASCOM (Art. 14, III)
+             ================================================================ -->
+        <section class="mod-view" id="mod-ascom">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">LC nº 102/2017 &bull; Art. 14, III</span>
+              <h2>Assessoria de Comunicação — Notícias e Redes Sociais</h2>
+              <p>Publique notícias diretamente no carrossel (5 mais recentes) e na aba Notícias do Portal Público, e vincule os links oficiais das redes sociais no rodapé.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <h3>Publicar Nova Notícia no Portal Público</h3>
+              <form id="formAscomNoticia" class="form-grid">
+                <div class="fg">
+                  <label>Categoria *</label>
+                  <select id="notCat">
+                    <option value="OPERAÇÕES">OPERAÇÕES</option>
+                    <option value="TRANSPARÊNCIA">TRANSPARÊNCIA</option>
+                    <option value="TECNOLOGIA">TECNOLOGIA</option>
+                    <option value="CAPACITAÇÃO">CAPACITAÇÃO</option>
+                    <option value="OUVIDORIA">OUVIDORIA</option>
+                  </select>
+                </div>
+                <div class="fg">
+                  <label>Capa da Notícia (Padrão ou Upload)</label>
+                  <select id="notCapaPadrao">
+                    <option value="./noticia-1.jpg">Capa Padrão 1 (Verde/Azul)</option>
+                    <option value="./noticia-2.jpg">Capa Padrão 2 (Azul Operações)</option>
+                    <option value="./noticia-3.jpg">Capa Padrão 3 (Tecnologia)</option>
+                    <option value="./noticia-4.jpg">Capa Padrão 4 (Capacitação)</option>
+                    <option value="./noticia-5.jpg">Capa Padrão 5 (Ouvidoria/Dourado)</option>
+                  </select>
+                </div>
+                <div class="fg full"><label>Ou enviar foto personalizada (JPG/PNG):</label><input type="file" id="notFotoUpload" accept="image/*" /></div>
+                <div class="fg full"><label>Título da Matéria *</label><input type="text" id="notTit" required /></div>
+                <div class="fg full"><label>Subtítulo / Resumo *</label><input type="text" id="notSub" required /></div>
+                <div class="fg full"><label>Texto Completo da Notícia *</label><textarea id="notTexto" rows="4" required placeholder="Separe parágrafos pulando linha..."></textarea></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-azul">Publicar no Portal Público</button></div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h3>Links das Redes Sociais Oficiais (Rodapé do Portal)</h3>
+              <form id="formAscomRedes" class="form-grid">
+                <div class="fg full"><label>Instagram Oficial (URL completa)</label><input type="url" id="redeInsta" placeholder="https://instagram.com/..." /></div>
+                <div class="fg full"><label>Facebook Oficial (URL completa)</label><input type="url" id="redeFace" placeholder="https://facebook.com/..." /></div>
+                <div class="fg full"><label>YouTube Oficial (URL completa)</label><input type="url" id="redeYt" placeholder="https://youtube.com/..." /></div>
+                <div class="fg full"><label>WhatsApp Institucional (URL completa)</label><input type="url" id="redeWpp" placeholder="https://wa.me/5561..." /></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-verde">Salvar Redes Sociais</button></div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Notícias Publicadas no Portal</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Data</th><th>Categoria</th><th>Título</th><th>Ações</th></tr></thead>
+                <tbody id="tbodyAscomNoticias"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 10: ÁREA DO SERVIDOR / AGENTE COMUM (Art. 23, 24 e 25)
+             ================================================================ -->
+        <section class="mod-view" id="mod-agente">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">LC nº 102/2017 &bull; Art. 16, III; Art. 23, 24 e 25</span>
+              <h2>Área do Agente / Servidor da GCM</h2>
+              <p>Acesso operacional diário do servidor (Escala e Ponto + CCO Viaturas no perfil normal), consulta a normas vigentes, cursos programados, ouvidoria interna sigilosa e troca da própria senha.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <h3>Ouvidoria Interna do Servidor (Art. 16, III — Sigilo Garantido)</h3>
+              <p style="font-size:12.5px; color:#4b5a6b; margin-bottom:10px;">Direito assegurado ao integrante da corporação de apresentar sugestões sobre os serviços ou denunciar irregularidades diretamente à Ouvidoria independente.</p>
+              <form id="formAgenteOuvInterna" class="form-grid">
+                <div class="fg">
+                  <label>Tipo *</label>
+                  <select id="agOuvTipo">
+                    <option value="Sugestão">Sugestão de Melhoria Interna</option>
+                    <option value="Denúncia">Denúncia Interna (Sigilosa)</option>
+                    <option value="Solicitação">Solicitação Funcional</option>
+                  </select>
+                </div>
+                <div class="fg"><label class="check-item" style="margin-top:24px;"><input type="checkbox" id="agOuvAnon" checked /> Enviar com sigilo de identidade</label></div>
+                <div class="fg full"><label>Relato *</label><textarea id="agOuvDesc" rows="3" required></textarea></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-azul">Enviar à Ouvidoria</button></div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h3>Alterar Minha Senha da Intranet</h3>
+              <form id="formAgenteSenha" class="form-grid">
+                <div class="fg full"><label>Senha Atual *</label><input type="password" id="senAtual" required /></div>
+                <div class="fg full"><label>Nova Senha (mínimo 6 caracteres) *</label><input type="password" id="senNova" minlength="6" required /></div>
+                <div class="fg full" style="align-items:flex-end;"><button type="submit" class="btn btn-verde">Atualizar Senha</button></div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Normas Vigentes e Cursos Programados para o Efetivo</h3>
+            <div id="agenteNormasCursosBox"></div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             MÓDULO 11: ADMINISTRAÇÃO DE CONTAS E PERMISSÕES (EXCLUSIVO ADMIN)
+             ================================================================ -->
+        <section class="mod-view" id="mod-admin_usuarios">
+          <div class="mod-header">
+            <div>
+              <span class="lei-tag">Acesso Exclusivo do Administrador</span>
+              <h2>Gestão de Contas, Setores e Níveis de Acesso (Intranet + Escala + CCO)</h2>
+              <p>Cadastre cada servidor da GCM, marque os setores da Lei Complementar nº 102/2017 que ele poderá acessar na Intranet e defina o nível de permissão individual que será intercalado automaticamente na Escala e Ponto e no CCO Viaturas.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-verde" id="btnExportarBackup">Exportar Backup JSON</button>
+              <button class="btn btn-outline" id="btnImportarBackup">Restaurar Backup</button>
+              <input type="file" id="inpImportarBackup" accept=".json" style="display:none;" />
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Cadastrar Nova Conta de Servidor</h3>
+            <form id="formAdminUsuario" class="form-grid-3">
+              <div class="fg"><label>Nome Completo *</label><input type="text" id="usrNome" required placeholder="Nome do Guarda Municipal" /></div>
+              <div class="fg"><label>Matrícula / Nº *</label><input type="text" id="usrMat" required placeholder="Ex.: 0051" /></div>
+              <div class="fg"><label>Login de Acesso *</label><input type="text" id="usrLogin" required placeholder="Ex.: silva.gcm" /></div>
+              <div class="fg"><label>Senha Inicial *</label><input type="text" id="usrSenha" required placeholder="Ex.: gcm2026" /></div>
+              <div class="fg"><label>Cargo / Função *</label><input type="text" id="usrCargo" value="Agente da Guarda Municipal" required /></div>
+              <div class="fg"><label>Equipe / Lotação</label><input type="text" id="usrEquipe" placeholder="Ex.: Equipe Alfa" /></div>
+
+              <div class="fg">
+                <label>Nível na Escala e Ponto *</label>
+                <select id="usrEscalaPerfil">
+                  <option value="AGENTE">AGENTE (Normal — apenas seu ponto e escala)</option>
+                  <option value="ESCALANTE">ESCALANTE (Inspetor — edita escalas)</option>
+                  <option value="ADMIN">ADMIN (Administrador da Escala)</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label>Nível no CCO Viaturas *</label>
+                <select id="usrCcoPerfil">
+                  <option value="visualizador">Visualizador (Normal — consulta)</option>
+                  <option value="operador">Operador CCO (Despacho e plantão)</option>
+                  <option value="admin">Administrador CCO</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label>Perfil Geral na Intranet *</label>
+                <select id="usrIsAdmin">
+                  <option value="0">Servidor / Chefia Setorial (Apenas setores marcados)</option>
+                  <option value="1">Administrador Geral (Acesso total a tudo)</option>
+                </select>
+              </div>
+
+              <div class="fg full">
+                <label>Setores da Intranet Liberados para este Servidor (LC nº 102/2017):</label>
+                <div class="check-grid" id="adminSetoresCheckGrid"></div>
+              </div>
+
+              <div class="fg full" style="align-items:flex-end;">
+                <button type="submit" class="btn btn-azul">Cadastrar Servidor e Liberar Acessos</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Contas Cadastradas na Intranet</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Login / Mat.</th><th>Nome / Cargo</th><th>Setores na Intranet</th><th>Escala</th><th>CCO</th><th>Status</th><th>Ações</th></tr></thead>
+                <tbody id="tbodyAdminUsuarios"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="../intranet-bridge.js?v=10"></script>
+  <script src="./intranet.js?v=10"></script>
+</body>
+</html>
