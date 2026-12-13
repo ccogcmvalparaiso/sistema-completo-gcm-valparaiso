@@ -104,7 +104,97 @@
       criadoEm: '13/12/2026'
     },
     {
-      id: 'USR-AGENTE-002',
+      id: 'USR-CMD-002',
+      login: 'comandante',
+      senha: 'cmd123',
+      nome: 'Comandante da Guarda Municipal (CC-AE)',
+      matricula: '0001',
+      cargo: 'Comandante da Guarda Municipal',
+      equipe: 'Gabinete do Comando',
+      ativo: true,
+      isAdmin: false,
+      setores: ['comando', 'operacoes', 'pessoal_rh', 'logistica_licitacoes', 'capacitacao', 'ascom'],
+      escalaPerfil: 'ADMIN',
+      ccoPerfil: 'admin',
+      criadoEm: '13/12/2026'
+    },
+    {
+      id: 'USR-SUB-003',
+      login: 'subcomandante',
+      senha: 'sub123',
+      nome: 'Subcomandante da Guarda Municipal (CC-01)',
+      matricula: '0002',
+      cargo: 'Subcomandante da Guarda Municipal',
+      equipe: 'Gabinete do Subcomando',
+      ativo: true,
+      isAdmin: false,
+      setores: ['subcomando', 'operacoes', 'pessoal_rh', 'logistica_licitacoes', 'capacitacao'],
+      escalaPerfil: 'ADMIN',
+      ccoPerfil: 'admin',
+      criadoEm: '13/12/2026'
+    },
+    {
+      id: 'USR-INSP-OP-004',
+      login: 'inspetor.op',
+      senha: 'insp123',
+      nome: 'Inspetor de Operações (CC-03)',
+      matricula: '0003',
+      cargo: 'Inspetor de Operações',
+      equipe: 'Inspetoria de Operações',
+      ativo: true,
+      isAdmin: false,
+      setores: ['operacoes', 'agente'],
+      escalaPerfil: 'ADMIN',
+      ccoPerfil: 'admin',
+      criadoEm: '13/12/2026'
+    },
+    {
+      id: 'USR-INSP-RH-005',
+      login: 'inspetor.rh',
+      senha: 'rh123',
+      nome: 'Inspetor de Pessoal e Logística (CC-03)',
+      matricula: '0004',
+      cargo: 'Inspetor de Pessoal e Logística',
+      equipe: 'Inspetoria de Pessoal e Logística',
+      ativo: true,
+      isAdmin: false,
+      setores: ['pessoal_rh', 'logistica_licitacoes', 'capacitacao', 'agente'],
+      escalaPerfil: 'ADMIN',
+      ccoPerfil: 'visualizador',
+      criadoEm: '13/12/2026'
+    },
+    {
+      id: 'USR-CORR-006',
+      login: 'corregedor',
+      senha: 'corr123',
+      nome: 'Corregedor da Guarda Municipal (CC-03)',
+      matricula: '0005',
+      cargo: 'Corregedor da Guarda Municipal',
+      equipe: 'Corregedoria (Independente)',
+      ativo: true,
+      isAdmin: false,
+      setores: ['corregedoria'],
+      escalaPerfil: 'AGENTE',
+      ccoPerfil: 'visualizador',
+      criadoEm: '13/12/2026'
+    },
+    {
+      id: 'USR-OUV-007',
+      login: 'ouvidor',
+      senha: 'ouv123',
+      nome: 'Ouvidor da Guarda Municipal (CC-03)',
+      matricula: '0006',
+      cargo: 'Ouvidor da Guarda Municipal',
+      equipe: 'Ouvidoria (Independente)',
+      ativo: true,
+      isAdmin: false,
+      setores: ['ouvidoria'],
+      escalaPerfil: 'AGENTE',
+      ccoPerfil: 'visualizador',
+      criadoEm: '13/12/2026'
+    },
+    {
+      id: 'USR-AGENTE-008',
       login: 'agente01',
       senha: '123456',
       nome: 'Agente GCM Padrão (Exemplo Normal)',
@@ -122,7 +212,7 @@
 
   // Dados CMS públicos (lidos pelo Portal Público e editados pela Intranet)
   const CMS_DEFAULTS = {
-    versaoSchema: '9.0',
+    versaoSchema: '10.0',
     ultimaSincronizacao: '13/12/2026',
     redes_sociais: {
       Instagram: '',
@@ -303,9 +393,41 @@
 
   // Dados internos exclusivos da Intranet (estruturados pelos artigos da LC 102/2017)
   const INTRANET_DEFAULTS = {
-    versao: '9.0',
+    versao: '10.0',
     limiteCargosLei: 469,
     totalCargosCriados: 480,
+    despachos_comando: [
+      {
+        id: 'DSP-2026-01',
+        protocolo: 'PROC-GCM-001/2026',
+        categoria: 'Efetivo e Orçamento (Art. 10, II)',
+        assunto: 'Proposta de nomeação do efetivo aprovado e dotação de viaturas e equipamentos',
+        decisao: 'Aprovado / Encaminhado ao Executivo',
+        despacho: 'Encaminhe-se à Secretaria competente com manifestação favorável do Comando para estruturação operacional.',
+        data: '13/12/2026',
+        responsavel: 'Comandante da GCM'
+      }
+    ],
+    reunioes_comando: [
+      {
+        id: 'REU-2026-01',
+        data: '15/12/2026',
+        orgao: 'Comando, Subcomando e Inspetorias',
+        pauta: 'Alinhamento operacional, escalas 24x72 e procedimentos do Centro de Operações (153)',
+        encaminhamentos: 'Definir setores prioritários no CCO Viaturas e padronizar cartões-programa na Escala.',
+        responsavel: 'Gabinete do Comando'
+      }
+    ],
+    urgencias_subcomando: [
+      {
+        id: 'URG-2026-01',
+        tipo: 'Providência Urgente (Art. 11, IX)',
+        titulo: 'Reforço preventivo em área escolar e praças públicas no turno noturno',
+        medida: 'Redirecionada guarnição de apoio com registro no CCO e ciência imediata encaminhada ao Comandante.',
+        data: '13/12/2026',
+        cienciaComando: 'Pendente de Ciência'
+      }
+    ],
     diretrizes_comando: [
       {
         id: 'DIR-2026-01',
@@ -496,10 +618,12 @@
       const bruto = localStorage.getItem(USERS_STORAGE_KEY);
       let lista = bruto ? JSON.parse(bruto) : clonar(DEFAULT_USERS);
       if (!Array.isArray(lista) || !lista.length) lista = clonar(DEFAULT_USERS);
-      // Garante que a conta administrador mestre sempre exista
-      if (!lista.some(u => normLogin(u.login) === 'administrador')) {
-        lista.unshift(clonar(DEFAULT_USERS[0]));
-      }
+      // Garante que as contas-base da LC 102/2017 existam sem apagar contas criadas pelo admin
+      DEFAULT_USERS.forEach((padrao) => {
+        if (!lista.some(u => normLogin(u.login) === normLogin(padrao.login))) {
+          lista.push(clonar(padrao));
+        }
+      });
       localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(lista));
       return lista;
     } catch (_) {
