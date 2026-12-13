@@ -1,810 +1,378 @@
 /* ==========================================================================
-   CAMADA UNIFICADA: PORTAL PÚBLICO + INTRANET + ESCALA + CCO (v9.0)
-   GUARDA CIVIL MUNICIPAL DE VALPARAÍSO DE GOIÁS
-   Base Legal: Lei Complementar Municipal nº 102, de 12 de maio de 2017
-               e Lei Federal nº 13.022/2014 (Estatuto Geral das Guardas)
+   INTRANET-BRIDGE.JS — PONTE EM TEMPO REAL ENTRE INTRANET v2.0 E PORTAL PÚBLICO
+   Coloque este arquivo na RAIZ do repositório (junto ao index.html do Portal)
    ========================================================================== */
 
-(function (global) {
+(function () {
   'use strict';
 
-  const CMS_STORAGE_KEY = 'gcm_valparaiso_portal_cms_v3';
-  const INTRANET_STORAGE_KEY = 'gcm_valparaiso_intranet_v9';
-  const USERS_STORAGE_KEY = 'gcm_valparaiso_intranet_users_v9';
-  const SESSION_STORAGE_KEY = 'gcm_valparaiso_intranet_session_v9';
-  const SSO_STORAGE_KEY = 'gcm_intranet_sso_v1';
-
-  // Setores oficiais conforme Art. 6º e Art. 7º da Lei Complementar nº 102/2017
-  const SETORES_LC102 = {
-    comando: {
-      codigo: 'comando',
-      nome: 'Gabinete do Comando',
-      artigo: 'Art. 7º, I; Art. 9º e 10',
-      descricao: 'Planejamento geral, normas gerais de ação (NGA), diretrizes, manuais e atos administrativos.'
-    },
-    subcomando: {
-      codigo: 'subcomando',
-      nome: 'Gabinete do Subcomando',
-      artigo: 'Art. 7º, II; Art. 11',
-      descricao: 'Coordenação das Inspetorias, ocorrências de destaque, propostas de distribuição de pessoal e férias.'
-    },
-    pessoal_rh: {
-      codigo: 'pessoal_rh',
-      nome: 'Inspetoria de Pessoal (RH e Carreira)',
-      artigo: 'Art. 7º, III; Art. 12, III; Art. 22 e 25',
-      descricao: 'Efetivo (limite 469), prontuários, chamada de emergência, juízo, toxicológico (2a6m) e avaliação semestral.'
-    },
-    logistica_licitacoes: {
-      codigo: 'logistica_licitacoes',
-      nome: 'Logística, Armamento e Licitações',
-      artigo: 'Art. 12, III, g–i; Art. 26 e 28',
-      descricao: 'Armamento, munições, IMPO/DEC, porte de arma, fardamento azul-marinho, patrimônio, PCA, licitações e contratos.'
-    },
-    operacoes: {
-      codigo: 'operacoes',
-      nome: 'Inspetoria de Operações',
-      artigo: 'Art. 7º, IV; Art. 12, IV',
-      descricao: 'Ordens de Serviço Operacionais, Equipes e Postos, Telefone 153, radiocomunicação e estatística operacional.'
-    },
-    capacitacao: {
-      codigo: 'capacitacao',
-      nome: 'Assessoria de Capacitação e Treinamento',
-      artigo: 'Art. 7º, II, b; Art. 13, 19 e 34',
-      descricao: 'Cursos de formação (Matriz Nacional), atualização, especialização, frequência e cadastro de instrutores.'
-    },
-    corregedoria: {
-      codigo: 'corregedoria',
-      nome: 'Corregedoria GCM',
-      artigo: 'Art. 7º, V e § 3º; Art. 15 e 29',
-      descricao: 'Órgão de controle interno independente: sindicâncias, PAD, correições, estágio probatório e relatórios de disparo.'
-    },
-    ouvidoria: {
-      codigo: 'ouvidoria',
-      nome: 'Ouvidoria GCM',
-      artigo: 'Art. 7º, VI; Art. 8º, 16 e 29',
-      descricao: 'Órgão de controle externo independente: protocolos do Portal Público, linha do tempo, sigilo e relatórios.'
-    },
-    ascom: {
-      codigo: 'ascom',
-      nome: 'Assessoria de Comunicação (Portal e Redes)',
-      artigo: 'Art. 14, III',
-      descricao: 'Publicação de notícias com foto no Portal Público, redes sociais oficiais e transparência.'
-    },
-    agente: {
-      codigo: 'agente',
-      nome: 'Área do Servidor (Agente GCM)',
-      artigo: 'Art. 23, 24 e 25',
-      descricao: 'Acesso do servidor: Escala e Ponto, CCO Viaturas, normas, cursos e ouvidoria interna.'
-    }
+  const KEYS = {
+    NOTICIAS: 'gcm_portal_noticias',
+    OUVIDORIA: 'gcm_ouvidoria_manifestacoes',
+    HASHES: 'gcm_hash_registry',
+    THEME: 'gcm_theme_mode'
   };
 
-  function normLogin(txt) {
-    return String(txt || '').trim().toLowerCase().replace(/\s+/g, '');
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
-  function clonar(obj) {
-    return JSON.parse(JSON.stringify(obj));
-  }
-
-  // Contas padrão: Administrador (administrador / admin123) + exemplo de servidor comum
-  const DEFAULT_USERS = [
-    {
-      id: 'USR-ADMIN-001',
-      login: 'administrador',
-      senha: 'admin123',
-      nome: 'Administrador Geral — GCM Valparaíso',
-      matricula: '0000',
-      cargo: 'Administrador do Sistema',
-      equipe: 'Comando / Adm',
-      ativo: true,
-      isAdmin: true,
-      setores: Object.keys(SETORES_LC102),
-      escalaPerfil: 'ADMIN',
-      ccoPerfil: 'admin',
-      criadoEm: '13/12/2026'
-    },
-    {
-      id: 'USR-CMD-002',
-      login: 'comandante',
-      senha: 'cmd123',
-      nome: 'Comandante da Guarda Municipal (CC-AE)',
-      matricula: '0001',
-      cargo: 'Comandante da Guarda Municipal',
-      equipe: 'Gabinete do Comando',
-      ativo: true,
-      isAdmin: false,
-      setores: ['comando', 'operacoes', 'pessoal_rh', 'logistica_licitacoes', 'capacitacao', 'ascom'],
-      escalaPerfil: 'ADMIN',
-      ccoPerfil: 'admin',
-      criadoEm: '13/12/2026'
-    },
-    {
-      id: 'USR-SUB-003',
-      login: 'subcomandante',
-      senha: 'sub123',
-      nome: 'Subcomandante da Guarda Municipal (CC-01)',
-      matricula: '0002',
-      cargo: 'Subcomandante da Guarda Municipal',
-      equipe: 'Gabinete do Subcomando',
-      ativo: true,
-      isAdmin: false,
-      setores: ['subcomando', 'operacoes', 'pessoal_rh', 'logistica_licitacoes', 'capacitacao'],
-      escalaPerfil: 'ADMIN',
-      ccoPerfil: 'admin',
-      criadoEm: '13/12/2026'
-    },
-    {
-      id: 'USR-INSP-OP-004',
-      login: 'inspetor.op',
-      senha: 'insp123',
-      nome: 'Inspetor de Operações (CC-03)',
-      matricula: '0003',
-      cargo: 'Inspetor de Operações',
-      equipe: 'Inspetoria de Operações',
-      ativo: true,
-      isAdmin: false,
-      setores: ['operacoes', 'agente'],
-      escalaPerfil: 'ADMIN',
-      ccoPerfil: 'admin',
-      criadoEm: '13/12/2026'
-    },
-    {
-      id: 'USR-INSP-RH-005',
-      login: 'inspetor.rh',
-      senha: 'rh123',
-      nome: 'Inspetor de Pessoal e Logística (CC-03)',
-      matricula: '0004',
-      cargo: 'Inspetor de Pessoal e Logística',
-      equipe: 'Inspetoria de Pessoal e Logística',
-      ativo: true,
-      isAdmin: false,
-      setores: ['pessoal_rh', 'logistica_licitacoes', 'capacitacao', 'agente'],
-      escalaPerfil: 'ADMIN',
-      ccoPerfil: 'visualizador',
-      criadoEm: '13/12/2026'
-    },
-    {
-      id: 'USR-CORR-006',
-      login: 'corregedor',
-      senha: 'corr123',
-      nome: 'Corregedor da Guarda Municipal (CC-03)',
-      matricula: '0005',
-      cargo: 'Corregedor da Guarda Municipal',
-      equipe: 'Corregedoria (Independente)',
-      ativo: true,
-      isAdmin: false,
-      setores: ['corregedoria'],
-      escalaPerfil: 'AGENTE',
-      ccoPerfil: 'visualizador',
-      criadoEm: '13/12/2026'
-    },
-    {
-      id: 'USR-OUV-007',
-      login: 'ouvidor',
-      senha: 'ouv123',
-      nome: 'Ouvidor da Guarda Municipal (CC-03)',
-      matricula: '0006',
-      cargo: 'Ouvidor da Guarda Municipal',
-      equipe: 'Ouvidoria (Independente)',
-      ativo: true,
-      isAdmin: false,
-      setores: ['ouvidoria'],
-      escalaPerfil: 'AGENTE',
-      ccoPerfil: 'visualizador',
-      criadoEm: '13/12/2026'
-    },
-    {
-      id: 'USR-AGENTE-008',
-      login: 'agente01',
-      senha: '123456',
-      nome: 'Agente GCM Padrão (Exemplo Normal)',
-      matricula: '0050',
-      cargo: 'Agente da Guarda Municipal',
-      equipe: 'Equipe Alfa',
-      ativo: true,
-      isAdmin: false,
-      setores: ['agente'],
-      escalaPerfil: 'AGENTE',
-      ccoPerfil: 'visualizador',
-      criadoEm: '13/12/2026'
-    }
-  ];
-
-  // Dados CMS públicos (lidos pelo Portal Público e editados pela Intranet)
-  const CMS_DEFAULTS = {
-    versaoSchema: '10.0',
-    ultimaSincronizacao: '13/12/2026',
-    redes_sociais: {
-      Instagram: '',
-      Facebook: '',
-      YouTube: '',
-      WhatsApp: ''
-    },
-    noticias: [
-      {
-        id: 'NOT-2026-05',
-        categoria: 'TRANSPARÊNCIA',
-        titulo: 'Guarda Civil Municipal de Valparaíso de Goiás lança Portal Oficial de Transparência e Ouvidoria',
-        subtitulo: 'Novo ambiente digital reúne informações institucionais, notícias, acompanhamento de processos em linha do tempo e integração com a Intranet.',
-        imagem: './noticia-1.jpg',
-        dataPublicacao: '13/12/2026',
-        autor: 'Assessoria de Comunicação — GCM Valparaíso',
-        conteudo: [
-          'A Guarda Civil Municipal de Valparaíso de Goiás disponibiliza à população o seu Portal Oficial integrado à Intranet da corporação, estruturado conforme a Lei Complementar Municipal nº 102/2017 e a Lei Federal nº 13.022/2014.',
-          'Por meio da plataforma, o cidadão pode consultar atos normativos, licitações, contratos, o Plano Estratégico 2026–2030 e registrar manifestações na Ouvidoria — incluindo solicitações, elogios, sugestões, reclamações e denúncias — com envio de documentos em PDF, fotos e vídeos e acompanhamento em linha do tempo.',
-          'Na área restrita da Intranet, os órgãos de direção, inspetorias, corregedoria, ouvidoria e servidores contam com módulos dedicados e acesso integrado aos sistemas de Escala e Ponto e CCO Viaturas.'
-        ]
-      },
-      {
-        id: 'NOT-2026-04',
-        categoria: 'OPERAÇÕES',
-        titulo: 'Patrulhamento preventivo reforça a segurança nas unidades escolares e praças públicas do município',
-        subtitulo: 'Rondas setoriais ampliam a presença comunitária nos horários de entrada e saída de estudantes e em espaços de convivência.',
-        imagem: './noticia-2.jpg',
-        dataPublicacao: '10/12/2026',
-        autor: 'Inspetoria de Operações — GCM Valparaíso',
-        conteudo: [
-          'Em conformidade com o art. 5º, XVIII, da Lei Complementar nº 102/2017 e o Estatuto Geral das Guardas Municipais (Lei Federal nº 13.022/2014), a Guarda Civil Municipal intensificou o patrulhamento preventivo voltado à segurança escolar e proteção do patrimônio público.',
-          'A atuação prioriza a prevenção primária, o diálogo contínuo com gestores escolares e o emprego organizado das equipes operacionais por setores, com pronta resposta pelo telefone 153.'
-        ]
-      },
-      {
-        id: 'NOT-2026-03',
-        categoria: 'TECNOLOGIA',
-        titulo: 'Modernização tecnológica integra Centro de Controle Operacional, Escala e Intranet Corporativa',
-        subtitulo: 'Sistemas desenvolvidos para a corporação elevam a rastreabilidade, a transparência operacional e a eficiência do serviço público.',
-        imagem: './noticia-3.jpg',
-        dataPublicacao: '08/12/2026',
-        autor: 'Gabinete do Comando — GCM Valparaíso',
-        conteudo: [
-          'Como parte do Eixo de Modernização Tecnológica do Plano Estratégico 2026–2030, a corporação unifica o acesso ao Centro de Controle Operacional (CCO Viaturas), à Escala e Folha de Ponto e aos módulos administrativos da Intranet.',
-          'Cada servidor acessa os módulos correspondentes à sua função e nível hierárquico, garantindo controle interno, segurança da informação e prestação de contas.'
-        ]
-      },
-      {
-        id: 'NOT-2026-02',
-        categoria: 'CAPACITAÇÃO',
-        titulo: 'Efetivo participa de qualificação técnica em Instrumentos de Menor Potencial Ofensivo e atuação preventiva',
-        subtitulo: 'Formação continuada fortalece o preparo técnico, a legalidade e o uso progressivo da força nas ações cotidianas.',
-        imagem: './noticia-4.jpg',
-        dataPublicacao: '04/12/2026',
-        autor: 'Assessoria de Capacitação e Treinamento — GCM Valparaíso',
-        conteudo: [
-          'A qualificação técnica permanente constitui pilar previsto no art. 13 e art. 34 da Lei Complementar nº 102/2017. Os treinamentos contemplam o emprego responsável de IMPO/DEC, direitos humanos, atendimento ao cidadão e legislação aplicada.',
-          'O controle de frequência, instrutores e aproveitamento é mantido de forma centralizada na Intranet para fins de progressão funcional na carreira.'
-        ]
-      },
-      {
-        id: 'NOT-2026-01',
-        categoria: 'OUVIDORIA',
-        titulo: 'Ouvidoria da GCM disponibiliza envio de anexos e acompanhamento em Linha do Tempo',
-        subtitulo: 'Cidadãos podem enviar documentos, fotos e vídeos junto às manifestações e acompanhar cada etapa da tramitação por setor.',
-        imagem: './noticia-5.jpg',
-        dataPublicacao: '01/12/2026',
-        autor: 'Ouvidoria — GCM Valparaíso',
-        conteudo: [
-          'O canal de Ouvidoria da Guarda Civil Municipal oferece o envio integrado de anexos e a consulta online em Linha do Tempo, exibindo a passagem do protocolo entre Ouvidoria, Corregedoria, Inspetorias e Comando.',
-          'Todas as manifestações sigilosas têm sua fonte resguardada nos termos do art. 8º, parágrafo único, da Lei Complementar nº 102/2017 e da Lei Federal nº 13.460/2017.'
-        ]
-      }
-    ],
-    atos_normativos: [
-      {
-        id: 'AN-001',
-        norma: 'Lei Complementar nº 102/2017',
-        ementa: 'Dispõe sobre a Organização Básica da Guarda Municipal e a criação da respectiva carreira no Quadro de Pessoal do Município de Valparaíso de Goiás.',
-        esfera: 'Municipal',
-        situacao: 'Vigente',
-        setorResponsavel: 'Gabinete do Comando'
-      },
-      {
-        id: 'AN-002',
-        norma: 'Lei Federal nº 13.022/2014',
-        ementa: 'Dispõe sobre o Estatuto Geral das Guardas Municipais em todo o território nacional.',
-        esfera: 'Federal',
-        situacao: 'Vigente',
-        setorResponsavel: 'Gabinete do Comando'
-      },
-      {
-        id: 'AN-003',
-        norma: 'Lei Complementar Municipal nº 001/1997',
-        ementa: 'Regime Jurídico Único dos Servidores Públicos do Município de Valparaíso de Goiás (aplicação subsidiária — Art. 27 da LC 102/2017).',
-        esfera: 'Municipal',
-        situacao: 'Vigente',
-        setorResponsavel: 'Inspetoria de Pessoal'
-      },
-      {
-        id: 'AN-004',
-        norma: 'Lei Federal nº 12.527/2011 (LAI)',
-        ementa: 'Regula o acesso a informações públicas previsto na Constituição Federal.',
-        esfera: 'Federal',
-        situacao: 'Vigente',
-        setorResponsavel: 'Ouvidoria GCM'
-      }
-    ],
-    licitacoes: [
-      {
-        id: 'LIC-001',
-        categoria: 'Licitações Fracassadas e Desertas',
-        descricao: 'Divulgação transparente de certames sem interessados (desertos) ou com propostas desclassificadas (fracassados), acompanhada de justificativa administrativa.',
-        status: 'Sem registros no exercício atual',
-        badge: 'badge-cinza',
-        setorResponsavel: 'Inspetoria de Pessoal e Logística'
-      },
-      {
-        id: 'LIC-002',
-        categoria: 'Plano de Contratações Anual (PCA)',
-        descricao: 'Planejamento anual de aquisições de fardamento azul-marinho (Art. 28), equipamentos IMPO/DEC, armamento, viaturas, radiocomunicação e manutenção predial.',
-        status: 'Em Elaboração — Exercício 2026/2027',
-        badge: 'badge-amarelo',
-        setorResponsavel: 'Inspetoria de Pessoal e Logística'
-      },
-      {
-        id: 'LIC-003',
-        categoria: 'Sanções Administrativas',
-        descricao: 'Registro público de penalidades aplicadas a fornecedores por descumprimento contratual, conforme art. 156 da Lei Federal nº 14.133/2021.',
-        status: 'Sem sanções vigentes',
-        badge: 'badge-verde',
-        setorResponsavel: 'Inspetoria de Pessoal e Logística'
-      }
-    ],
-    contratos: [
-      {
-        id: 'CNT-001',
-        categoria: 'Fornecimento de Bens',
-        descricao: 'Aquisição de fardamentos azul-marinho, equipamentos de proteção, armamentos e materiais operacionais.',
-        integracao: 'Portal da Transparência Municipal',
-        status: 'Ativo / Monitorado'
-      },
-      {
-        id: 'CNT-002',
-        categoria: 'Prestação de Serviços',
-        descricao: 'Manutenção de frota, conectividade, radiocomunicação, exames toxicológicos e sistemas operacionais.',
-        integracao: 'Portal da Transparência Municipal',
-        status: 'Ativo / Monitorado'
-      },
-      {
-        id: 'CNT-003',
-        categoria: 'Locações e Obras',
-        descricao: 'Adequação da base operacional, reserva de armamento e infraestrutura física da corporação.',
-        integracao: 'Portal da Transparência Municipal',
-        status: 'Em Planejamento'
-      }
-    ],
-    relatorios_gestao: [
-      {
-        id: 'REL-001',
-        titulo: 'Relatório Trimestral de Atividades Operacionais',
-        periodo: 'Exercício 2026',
-        resumo: 'Consolidado de patrulhamento preventivo, segurança escolar, proteção patrimonial e atendimentos pelo 153.',
-        status: 'Atualizado via Intranet'
-      },
-      {
-        id: 'REL-002',
-        titulo: 'Relatório Anual da Ouvidoria GCM (Art. 16, VII — LC 102/2017)',
-        periodo: 'Exercício 2026',
-        resumo: 'Indicadores de manifestações recebidas, encaminhamentos à Corregedoria e índice de resolutividade.',
-        status: 'Atualização Automática'
-      }
-    ],
-    ouvidoria_manifestacoes: [],
-    erros_portal: []
-  };
-
-  // Dados internos exclusivos da Intranet (estruturados pelos artigos da LC 102/2017)
-  const INTRANET_DEFAULTS = {
-    versao: '10.0',
-    limiteCargosLei: 469,
-    totalCargosCriados: 480,
-    despachos_comando: [
-      {
-        id: 'DSP-2026-01',
-        protocolo: 'PROC-GCM-001/2026',
-        categoria: 'Efetivo e Orçamento (Art. 10, II)',
-        assunto: 'Proposta de nomeação do efetivo aprovado e dotação de viaturas e equipamentos',
-        decisao: 'Aprovado / Encaminhado ao Executivo',
-        despacho: 'Encaminhe-se à Secretaria competente com manifestação favorável do Comando para estruturação operacional.',
-        data: '13/12/2026',
-        responsavel: 'Comandante da GCM'
-      }
-    ],
-    reunioes_comando: [
-      {
-        id: 'REU-2026-01',
-        data: '15/12/2026',
-        orgao: 'Comando, Subcomando e Inspetorias',
-        pauta: 'Alinhamento operacional, escalas 24x72 e procedimentos do Centro de Operações (153)',
-        encaminhamentos: 'Definir setores prioritários no CCO Viaturas e padronizar cartões-programa na Escala.',
-        responsavel: 'Gabinete do Comando'
-      }
-    ],
-    urgencias_subcomando: [
-      {
-        id: 'URG-2026-01',
-        tipo: 'Providência Urgente (Art. 11, IX)',
-        titulo: 'Reforço preventivo em área escolar e praças públicas no turno noturno',
-        medida: 'Redirecionada guarnição de apoio com registro no CCO e ciência imediata encaminhada ao Comandante.',
-        data: '13/12/2026',
-        cienciaComando: 'Pendente de Ciência'
-      }
-    ],
-    diretrizes_comando: [
-      {
-        id: 'DIR-2026-01',
-        numero: 'NGA nº 001/2026',
-        tipo: 'Norma Geral de Ação',
-        titulo: 'Padronização de Uniforme Azul-Marinho e Apresentação Individual (Art. 28 — LC 102/2017)',
-        responsavel: 'Gabinete do Comando',
-        data: '13/12/2026',
-        status: 'Vigente',
-        conteudo: 'Estabelece o padrão de uso do uniforme azul-marinho, brasão institucional e equipamentos operacionais em serviço.'
-      },
-      {
-        id: 'DIR-2026-02',
-        numero: 'POP nº 002/2026',
-        tipo: 'Manual / POP',
-        titulo: 'Protocolo de Uso Progressivo da Força e Emprego de IMPO/DEC (Art. 3º, V)',
-        responsavel: 'Gabinete do Comando / Inspetoria de Operações',
-        data: '13/12/2026',
-        status: 'Vigente',
-        conteudo: 'Define critérios técnicos de legalidade, necessidade e proporcionalidade no uso de instrumentos de menor potencial ofensivo.'
-      }
-    ],
-    ocorrencias_subcomando: [
-      {
-        id: 'SUB-2026-01',
-        tipo: 'Acompanhamento Operacional',
-        titulo: 'Planejamento de Rondas Escolares e Proteção Patrimonial por Setores',
-        setor: 'Inspetoria de Operações',
-        data: '13/12/2026',
-        status: 'Em Acompanhamento',
-        detalhes: 'Alinhamento entre Subcomando e Inspetoria de Operações para cobertura nos horários de entrada e saída escolar.'
-      }
-    ],
-    propostas_ferias_pessoal: [
-      {
-        id: 'FER-2026-01',
-        servidor: 'Turma 2026 — Efetivo Geral',
-        tipo: 'Distribuição de Efetivo',
-        periodo: '1º Semestre / 2027',
-        status: 'Em Análise pelo Comando',
-        justificativa: 'Proposta de alocação equilibrada entre Equipes Alfa, Bravo, Charlie, Delta e expediente administrativo.'
-      }
-    ],
-    efetivo_rh: [
-      {
-        id: 'EF-001',
-        matricula: '0050',
-        nome: 'Anderson Pereira Costa',
-        cargo: 'Agente da Guarda Municipal',
-        classe: 'Classe Inicial — Padrão I',
-        estagioProbatorio: 'Em Curso',
-        equipe: 'Equipe Alfa',
-        telefoneEmergencia: '(61) 99999-0000',
-        endereco: 'Valparaíso de Goiás - GO',
-        cnh: 'AB',
-        ultimoToxicologico: '2026-06-15',
-        situacao: 'Ativo'
-      }
-    ],
-    apresentacoes_juizo: [],
-    avaliacoes_desempenho: [],
-    armamento_logistica: [
-      {
-        id: 'LOG-001',
-        categoria: 'IMPO / DEC',
-        descricao: 'Dispositivo Elétrico Incapacitante (DEC) — Kit Operacional',
-        patrimonio: 'PAT-GCM-001',
-        responsavel: 'Reserva de Material — Inspetoria de Logística',
-        porteStatus: 'Regular / Certificado',
-        situacao: 'Disponível na Reserva'
-      },
-      {
-        id: 'LOG-002',
-        categoria: 'Fardamento (Art. 28)',
-        descricao: 'Uniforme Operacional Azul-Marinho Padronizado + Brasão GCM',
-        patrimonio: 'EST-UNIF-2026',
-        responsavel: 'Almoxarifado GCM',
-        porteStatus: 'Não se aplica',
-        situacao: 'Em Estoque'
-      }
-    ],
-    ordens_operacoes: [
-      {
-        id: 'OSO-2026-01',
-        numero: 'OSO nº 001/2026',
-        titulo: 'Operação Ronda Escolar Preventiva e Praças Públicas',
-        equipes: 'Equipes Alfa, Bravo, Charlie e Delta',
-        canalRadio: 'Canal 01 — CCO / Telefone 153',
-        data: '13/12/2026',
-        status: 'Em Execução',
-        orientacoes: 'Presença ostensiva preventiva nas unidades escolares municipais e logradouros prioritários, reportando via CCO Viaturas.'
-      }
-    ],
-    estatisticas_operacionais: [
-      {
-        id: 'EST-2026-12',
-        periodo: 'Dezembro/2026',
-        rondasEscolares: 42,
-        rondasPatrimoniais: 118,
-        ocorrencias153: 27,
-        apoioEventos: 4,
-        observacoes: 'Consolidação inicial de indicadores operacionais da Inspetoria de Operações.'
-      }
-    ],
-    cursos_capacitacao: [
-      {
-        id: 'CUR-2026-01',
-        nome: 'Curso de Capacitação Técnica em IMPO e DEC',
-        tipo: 'Especialização Operacional',
-        cargaHoraria: '40h',
-        instrutor: 'Instrutores Credenciados GCM',
-        periodo: 'Novembro/2026',
-        vagas: 64,
-        status: 'Concluído'
-      },
-      {
-        id: 'CUR-2027-01',
-        nome: 'Atualização em Direitos Humanos, Lei 13.022/2014 e Atendimento ao Cidadão',
-        tipo: 'Atualização Obrigatória (Art. 21, III)',
-        cargaHoraria: '30h',
-        instrutor: 'Assessoria de Capacitação e Treinamento',
-        periodo: '1º Semestre/2027',
-        vagas: 64,
-        status: 'Programado'
-      }
-    ],
-    instrutores: [
-      {
-        id: 'INST-001',
-        nome: 'Corpo Docente — Matriz Curricular Nacional',
-        especialidade: 'Legislação Aplicada, IMPO/DEC e Patrulhamento Preventivo',
-        contato: 'capacitacao@gcmvalparaiso.go.gov.br',
-        situacao: 'Credenciado'
-      }
-    ],
-    corregedoria_procedimentos: [],
-    corregedoria_disparos: []
-  };
-
-  function carregarCMS() {
+  function readList(key) {
     try {
-      const bruto = localStorage.getItem(CMS_STORAGE_KEY);
-      if (!bruto) {
-        const inicial = clonar(CMS_DEFAULTS);
-        localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(inicial));
-        return inicial;
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '';
+    const p = String(iso).slice(0, 10).split('-');
+    return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+  }
+
+  function fixPhotoPath(src) {
+    if (!src) return '';
+    if (src.startsWith('data:') || src.startsWith('http://') || src.startsWith('https://')) return src;
+    // Na intranet caminhos relativos usam ../noticia-1.jpg; no portal raiz vira noticia-1.jpg
+    return src.replace(/^\.\.\//, '');
+  }
+
+  // Estilos próprios do modal de leitura de notícias, ouvidoria e validador Hash no Portal
+  function injectBridgeStyles() {
+    if (document.getElementById('gcm-bridge-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'gcm-bridge-styles';
+    style.textContent = `
+      .gcm-bridge-modal-bg {
+        position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(4px);
+        z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 16px;
       }
-      const parsed = JSON.parse(bruto);
-      const merged = Object.assign(clonar(CMS_DEFAULTS), parsed);
-      merged.redes_sociais = Object.assign(clonar(CMS_DEFAULTS.redes_sociais), parsed.redes_sociais || {});
-      return merged;
-    } catch (_) {
-      return clonar(CMS_DEFAULTS);
-    }
-  }
-
-  function salvarCMS(dados) {
-    dados.ultimaSincronizacao = new Date().toLocaleString('pt-BR');
-    try { localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(dados)); } catch (_) {}
-    if (global.portalAPI && typeof global.portalAPI.salvarDados === 'function') {
-      global.portalAPI.salvarDados(dados).catch(() => {});
-    }
-    return dados;
-  }
-
-  function carregarIntranet() {
-    try {
-      const bruto = localStorage.getItem(INTRANET_STORAGE_KEY);
-      if (!bruto) {
-        const inicial = clonar(INTRANET_DEFAULTS);
-        localStorage.setItem(INTRANET_STORAGE_KEY, JSON.stringify(inicial));
-        return inicial;
+      .gcm-bridge-modal {
+        background: #0f172a; color: #f1f5f9; border: 1px solid #334155; border-radius: 12px;
+        max-width: 780px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.6); font-family: 'Segoe UI', system-ui, Arial, sans-serif;
       }
-      const parsed = JSON.parse(bruto);
-      return Object.assign(clonar(INTRANET_DEFAULTS), parsed);
-    } catch (_) {
-      return clonar(INTRANET_DEFAULTS);
+      .gcm-bridge-modal h2, .gcm-bridge-modal h3 { color: #f8fafc; margin-top: 0; }
+      .gcm-bridge-close {
+        float: right; background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+        border-radius: 6px; padding: 5px 11px; cursor: pointer; font-weight: 700;
+      }
+      .gcm-bridge-news-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; margin-top: 14px;
+      }
+      .gcm-bridge-card {
+        background: #111b2e; color: #e2e8f0; border: 1px solid #243554; border-radius: 10px;
+        overflow: hidden; display: flex; flex-direction: column; cursor: pointer;
+        transition: transform 0.15s ease, border-color 0.15s ease;
+      }
+      .gcm-bridge-card:hover { transform: translateY(-2px); border-color: #3b82f6; }
+      .gcm-bridge-card img { width: 100%; height: 175px; object-fit: cover; display: block; }
+      .gcm-bridge-card-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+      .gcm-bridge-badge {
+        display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px;
+        border-radius: 99px; background: rgba(59,130,246,0.2); color: #60a5fa; width: fit-content;
+      }
+      .gcm-bridge-dock {
+        position: fixed; right: 16px; bottom: 16px; z-index: 9990; display: flex; gap: 8px; flex-wrap: wrap;
+      }
+      .gcm-bridge-dock-btn {
+        background: #0f172a; color: #f8fafc; border: 1px solid #3b82f6; border-radius: 99px;
+        padding: 9px 14px; font-size: 12px; font-weight: 700; cursor: pointer;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      }
+      .gcm-bridge-dock-btn:hover { background: #1d4ed8; }
+      .gcm-bridge-input {
+        width: 100%; padding: 9px 11px; border-radius: 6px; border: 1px solid #334155;
+        background: #0b1324; color: #f8fafc; margin-bottom: 10px; font-family: inherit;
+      }
+      .gcm-bridge-btn {
+        background: #2563eb; color: #fff; border: none; border-radius: 6px;
+        padding: 9px 15px; font-weight: 700; cursor: pointer;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function showBridgeModal(innerHTML) {
+    injectBridgeStyles();
+    const existing = document.getElementById('gcm-bridge-modal-root');
+    if (existing) existing.remove();
+    const bg = document.createElement('div');
+    bg.id = 'gcm-bridge-modal-root';
+    bg.className = 'gcm-bridge-modal-bg';
+    bg.innerHTML = `<div class="gcm-bridge-modal"><button class="gcm-bridge-close" id="gcm-bridge-close-btn">✕ Fechar</button>${innerHTML}</div>`;
+    document.body.appendChild(bg);
+    bg.addEventListener('click', (e) => { if (e.target === bg) bg.remove(); });
+    document.getElementById('gcm-bridge-close-btn').addEventListener('click', () => bg.remove());
+  }
+
+  // 1. NOTÍCIAS PUBLICADAS NA INTRANET -> PORTAL PÚBLICO
+  function getPublishedNoticias() {
+    return readList(KEYS.NOTICIAS).filter((n) => n && n.status === 'Publicado');
+  }
+
+  function openNoticiaModal(noticia) {
+    const foto = fixPhotoPath(noticia.foto);
+    showBridgeModal(`
+      <span class="gcm-bridge-badge">${esc(noticia.categoria || 'Institucional')}</span>
+      <div style="font-size:12px; color:#94a3b8; margin:6px 0;">${fmtDate(noticia.data)} • ${esc(noticia.autor || 'GCM Valparaíso')}</div>
+      <h2 style="margin-bottom:8px;">${esc(noticia.titulo)}</h2>
+      <p style="color:#cbd5e1; font-style:italic; margin-bottom:14px;">${esc(noticia.resumo)}</p>
+      ${foto ? `<img src="${foto}" alt="${esc(noticia.titulo)}" style="width:100%; max-height:320px; object-fit:cover; border-radius:8px; margin-bottom:16px;">` : ''}
+      <div style="line-height:1.65; color:#f1f5f9;">${noticia.conteudo || ''}</div>
+    `);
+  }
+
+  function syncNoticiasToPortal() {
+    const lista = getPublishedNoticias();
+    if (!lista.length) return;
+    injectBridgeStyles();
+
+    // Tenta localizar containers de notícias já existentes no Portal Público
+    const target =
+      document.querySelector('[data-intranet-noticias]') ||
+      document.querySelector('#noticias-grid') ||
+      document.querySelector('#lista-noticias') ||
+      document.querySelector('#news-grid') ||
+      document.querySelector('.noticias-grid') ||
+      document.querySelector('.news-grid') ||
+      document.querySelector('#noticias .grid') ||
+      document.querySelector('#noticias');
+
+    if (!target) return;
+
+    let mount = target.querySelector('#gcm-intranet-noticias-mount');
+    if (!mount) {
+      mount = document.createElement('div');
+      mount.id = 'gcm-intranet-noticias-mount';
+      mount.className = 'gcm-bridge-news-grid';
+      // Se o alvo for o próprio grid dedicado, substitui; se for uma section inteira, adiciona no topo do conteúdo
+      if (target.id === 'noticias-grid' || target.id === 'lista-noticias' || target.id === 'news-grid' || target.hasAttribute('data-intranet-noticias')) {
+        target.innerHTML = '';
+        target.appendChild(mount);
+      } else {
+        target.appendChild(mount);
+      }
     }
-  }
 
-  function salvarIntranet(dados) {
-    try { localStorage.setItem(INTRANET_STORAGE_KEY, JSON.stringify(dados)); } catch (_) {}
-    return dados;
-  }
+    mount.innerHTML = lista.map((n, i) => {
+      const foto = fixPhotoPath(n.foto);
+      return `
+        <article class="gcm-bridge-card" data-bridge-news-idx="${i}">
+          ${foto ? `<img src="${foto}" alt="${esc(n.titulo)}" onerror="this.style.display='none';">` : ''}
+          <div class="gcm-bridge-card-body">
+            <span class="gcm-bridge-badge">${esc(n.categoria || 'Institucional')}</span>
+            <h3 style="font-size:15px; margin:4px 0;">${esc(n.titulo)}</h3>
+            <p style="font-size:13px; color:#94a3b8; margin:0;">${esc(n.resumo)}</p>
+            <div style="margin-top:auto; padding-top:8px; font-size:11px; color:#64748b; display:flex; justify-content:space-between;">
+              <span>${fmtDate(n.data)}</span>
+              <span style="color:#60a5fa; font-weight:700;">Ler matéria →</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
 
-  function carregarUsuarios() {
-    try {
-      const bruto = localStorage.getItem(USERS_STORAGE_KEY);
-      let lista = bruto ? JSON.parse(bruto) : clonar(DEFAULT_USERS);
-      if (!Array.isArray(lista) || !lista.length) lista = clonar(DEFAULT_USERS);
-      // Garante que as contas-base da LC 102/2017 existam sem apagar contas criadas pelo admin
-      DEFAULT_USERS.forEach((padrao) => {
-        if (!lista.some(u => normLogin(u.login) === normLogin(padrao.login))) {
-          lista.push(clonar(padrao));
-        }
+    mount.querySelectorAll('[data-bridge-news-idx]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const item = lista[Number(card.dataset.bridgeNewsIdx)];
+        if (item) openNoticiaModal(item);
       });
-      localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(lista));
-      return lista;
-    } catch (_) {
-      return clonar(DEFAULT_USERS);
-    }
+    });
   }
 
-  function salvarUsuarios(lista) {
-    try { localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(lista)); } catch (_) {}
-    return lista;
-  }
-
-  function autenticarIntranet(loginDigitado, senhaDigitada) {
-    const l = normLogin(loginDigitado);
-    const s = String(senhaDigitada || '');
-    if (!l || !s) return { ok: false, erro: 'Informe sua matrícula/login e senha.' };
-    const users = carregarUsuarios();
-    const u = users.find(x =>
-      normLogin(x.login) === l ||
-      (x.matricula && normLogin(x.matricula) === l)
-    );
-    if (!u) return { ok: false, erro: 'Matrícula ou login não encontrado no cadastro da Intranet.' };
-    if (u.ativo === false) return { ok: false, erro: 'Conta desativada pelo Administrador do sistema.' };
-    if (String(u.senha) !== s) return { ok: false, erro: 'Senha incorreta. Verifique e tente novamente.' };
-
-    const sessao = {
-      id: u.id,
-      login: u.login,
-      nome: u.nome,
-      matricula: u.matricula || '',
-      cargo: u.cargo || 'Agente da Guarda Municipal',
-      equipe: u.equipe || '',
-      isAdmin: !!u.isAdmin,
-      setores: u.isAdmin ? Object.keys(SETORES_LC102) : (Array.isArray(u.setores) && u.setores.length ? u.setores : ['agente']),
-      escalaPerfil: u.escalaPerfil || (u.isAdmin ? 'ADMIN' : 'AGENTE'),
-      ccoPerfil: u.ccoPerfil || (u.isAdmin ? 'admin' : 'visualizador'),
-      autenticadoEm: new Date().toLocaleString('pt-BR')
+  // 2. OUVIDORIA DO PORTAL PÚBLICO -> INTRANET
+  function enviarOuvidoria({ tipo = 'Denúncia', cidadao = 'Anônimo', contato = '', local = '', relato = '', sigilo = false }) {
+    if (!relato || !relato.trim()) return null;
+    const lista = readList(KEYS.OUVIDORIA);
+    const protocolo = `OUV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const now = new Date();
+    const tz = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    const entry = {
+      id: 'OUV-' + Date.now().toString(36).toUpperCase(),
+      protocolo,
+      origem: 'Portal Público',
+      tipo,
+      sigilo: !!sigilo,
+      cidadao: sigilo ? 'Anônimo' : (cidadao || 'Anônimo'),
+      contato: sigilo ? '' : contato,
+      data: tz.toISOString().slice(0, 10),
+      local,
+      relato: relato.trim(),
+      status: 'Nova',
+      resposta: '',
+      encaminhadoCorregedoria: false
     };
-    try { localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessao)); } catch (_) {}
-    return { ok: true, sessao };
+    lista.unshift(entry);
+    localStorage.setItem(KEYS.OUVIDORIA, JSON.stringify(lista));
+    return entry;
   }
 
-  function lerSessaoIntranet() {
-    try {
-      const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-      if (!raw) return null;
-      const obj = JSON.parse(raw);
-      return (obj && obj.login) ? obj : null;
-    } catch (_) {
-      return null;
-    }
-  }
+  function openOuvidoriaPortalModal() {
+    showBridgeModal(`
+      <h2>📣 Ouvidoria Pública — GCM Valparaíso</h2>
+      <p style="font-size:13px; color:#94a3b8; margin-bottom:14px;">Sua denúncia, reclamação, elogio ou solicitação será enviada diretamente para a caixa de entrada da Ouvidoria na Intranet com número de protocolo.</p>
+      <label style="font-size:12px;">Tipo de Manifestação</label>
+      <select class="gcm-bridge-input" id="br-ouv-tipo">
+        <option>Denúncia</option>
+        <option>Reclamação</option>
+        <option>Solicitação de Patrulhamento</option>
+        <option>Elogio</option>
+        <option>Sugestão</option>
+      </select>
+      <label style="font-size:12px;">Sigilo / Anonimato</label>
+      <select class="gcm-bridge-input" id="br-ouv-sig">
+        <option value="0">Quero me identificar</option>
+        <option value="1">Manifestação Anônima / Sigilosa</option>
+      </select>
+      <label style="font-size:12px;">Seu Nome (opcional se anônimo)</label>
+      <input class="gcm-bridge-input" id="br-ouv-nome" placeholder="Nome completo">
+      <label style="font-size:12px;">Telefone ou E-mail</label>
+      <input class="gcm-bridge-input" id="br-ouv-cont" placeholder="(61) ...">
+      <label style="font-size:12px;">Bairro / Local do Fato</label>
+      <input class="gcm-bridge-input" id="br-ouv-local" placeholder="Ex: Jardim Céu Azul, Etapa A...">
+      <label style="font-size:12px;">Relato Completo *</label>
+      <textarea class="gcm-bridge-input" id="br-ouv-relato" rows="4" placeholder="Descreva os fatos com clareza..."></textarea>
+      <button class="gcm-bridge-btn" id="br-ouv-send">📨 Enviar à Ouvidoria GCM</button>
+      <div id="br-ouv-feedback" style="margin-top:12px;"></div>
+    `);
 
-  function encerrarSessaoIntranet() {
-    try {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-      localStorage.removeItem(SSO_STORAGE_KEY);
-    } catch (_) {}
-  }
-
-  // Prepara o passe SSO (Single Sign-On) antes de abrir Escala ou CCO
-  // modo: 'auto' (entra automaticamente no perfil do usuário) ou 'login' (abre a tela de login própria do sistema)
-  function prepararAcessoSistema(sistema, modo) {
-    const s = lerSessaoIntranet();
-    if (!s) return false;
-    const payload = {
-      ativo: true,
-      sistema: sistema,
-      modo: modo === 'login' ? 'login' : 'auto',
-      login: s.login,
-      nome: s.nome,
-      matricula: s.matricula || '',
-      isAdminIntranet: !!s.isAdmin,
-      escalaPerfil: s.escalaPerfil || (s.isAdmin ? 'ADMIN' : 'AGENTE'),
-      ccoPerfil: s.ccoPerfil || (s.isAdmin ? 'admin' : 'visualizador'),
-      criadoEm: Date.now()
-    };
-    try {
-      localStorage.setItem(SSO_STORAGE_KEY, JSON.stringify(payload));
-      if (modo === 'login') {
-        if (sistema === 'escala') localStorage.removeItem('gcm_valp_escala_sessao');
-        if (sistema === 'cco') {
-          localStorage.removeItem('cco_sessao_v3');
-          sessionStorage.removeItem('cco_sessao_v3');
-        }
+    document.getElementById('br-ouv-send').addEventListener('click', () => {
+      const relato = document.getElementById('br-ouv-relato').value;
+      const fb = document.getElementById('br-ouv-feedback');
+      if (!relato.trim()) {
+        fb.innerHTML = '<div style="color:#f87171;">Descreva o relato antes de enviar.</div>';
+        return;
       }
-    } catch (_) {}
-    return true;
+      const res = enviarOuvidoria({
+        tipo: document.getElementById('br-ouv-tipo').value,
+        sigilo: document.getElementById('br-ouv-sig').value === '1',
+        cidadao: document.getElementById('br-ouv-nome').value,
+        contato: document.getElementById('br-ouv-cont').value,
+        local: document.getElementById('br-ouv-local').value,
+        relato
+      });
+      fb.innerHTML = `<div style="padding:10px; background:rgba(34,197,94,0.18); border:1px solid #22c55e; border-radius:8px; color:#bbf7d0;">
+        <strong>✅ Manifestação registrada e enviada à Intranet!</strong><br>
+        Protocolo: <strong>${esc(res.protocolo)}</strong>
+      </div>`;
+      document.getElementById('br-ouv-relato').value = '';
+    });
   }
 
-  function publicarNoticia(novaNoticia) {
-    const dados = carregarCMS();
-    const item = Object.assign({
-      id: 'NOT-' + Date.now(),
-      categoria: 'INSTITUCIONAL',
-      dataPublicacao: new Date().toLocaleDateString('pt-BR'),
-      autor: 'Assessoria de Comunicação — GCM Valparaíso',
-      imagem: './noticia-1.jpg',
-      conteudo: []
-    }, novaNoticia);
-    dados.noticias.unshift(item);
-    return salvarCMS(dados);
+  // Intercepta automaticamente formulários de Ouvidoria que já existam no Portal
+  function hookExistingOuvidoriaForms() {
+    const forms = document.querySelectorAll('#form-ouvidoria, form[data-ouvidoria], #ouvidoria form');
+    forms.forEach((form) => {
+      if (form.dataset.bridgeHooked === '1') return;
+      form.dataset.bridgeHooked = '1';
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const getVal = (sels) => {
+          for (const s of sels) {
+            const el = form.querySelector(s);
+            if (el && el.value) return el.value;
+          }
+          return '';
+        };
+        const relato = getVal(['textarea', '[name*="relato"]', '[name*="mensagem"]', '[name*="descricao"]']);
+        if (!relato.trim()) return;
+        const entry = enviarOuvidoria({
+          tipo: getVal(['select', '[name*="tipo"]', '[name*="assunto"]']) || 'Denúncia',
+          cidadao: getVal(['[name*="nome"]', '[id*="nome"]']) || 'Anônimo',
+          contato: getVal(['[name*="email"]', '[name*="tel"]', '[name*="contato"]']),
+          local: getVal(['[name*="local"]', '[name*="bairro"]', '[name*="endereco"]']),
+          relato
+        });
+        alert(`Manifestação enviada à Ouvidoria da GCM Valparaíso!\nProtocolo: ${entry.protocolo}`);
+        form.reset();
+      });
+    });
   }
 
-  function definirSetorDestinoOuvidoria(assunto) {
-    const a = String(assunto || '').toLowerCase();
-    if (a.includes('corregedoria') || a.includes('conduta')) return 'Corregedoria GCM';
-    if (a.includes('patrulhamento') || a.includes('ronda') || a.includes('trânsito') || a.includes('transito')) return 'Inspetoria de Operações';
-    if (a.includes('patrimônio') || a.includes('patrimonio') || a.includes('escola')) return 'Gabinete do Subcomando';
-    if (a.includes('processo') || a.includes('transparência') || a.includes('transparencia')) return 'Inspetoria de Pessoal e Logística';
-    return 'Gabinete do Comando / Ouvidoria';
+  // 3. VALIDADOR DE CÓDIGO HASH DE PDFs NO PORTAL PÚBLICO
+  function validarHash(codigo) {
+    const q = (codigo || '').trim().toUpperCase();
+    if (!q) return null;
+    const lista = readList(KEYS.HASHES);
+    return lista.find((h) => h.code.toUpperCase() === q || h.sha256.toUpperCase() === q || h.sha256.toUpperCase().startsWith(q)) || null;
   }
 
-  function criarTramitacaoInicial(reg) {
-    const setorDestino = definirSetorDestinoOuvidoria(reg.assunto);
-    const qtdAnexos = (reg.anexos || []).length;
-    const textoAnexos = qtdAnexos > 0 ? (' com ' + qtdAnexos + ' arquivo(s) anexado(s)') : '';
-    return [
-      {
-        etapa: 1,
-        titulo: 'Protocolo Registrado',
-        setor: 'Portal Público — Ouvidoria Digital',
-        status: 'concluida',
-        dataHora: reg.dataHora,
-        descricao: 'Manifestação do tipo ' + reg.tipo + ' registrada oficialmente' + textoAnexos + ' sob o protocolo ' + reg.protocolo + '.'
-      },
-      {
-        etapa: 2,
-        titulo: 'Triagem e Análise Preliminar',
-        setor: 'Ouvidoria GCM (Art. 16 — LC 102/2017)',
-        status: 'em_andamento',
-        dataHora: reg.dataHora,
-        descricao: 'Manifestação recebida na fila da Ouvidoria para conferência documental, classificação de prioridade e garantia de sigilo.'
-      },
-      {
-        etapa: 3,
-        titulo: 'Encaminhamento ao Setor Competente',
-        setor: setorDestino,
-        status: 'pendente',
-        dataHora: 'Aguardando movimentação',
-        descricao: 'Será encaminhada eletronicamente via Intranet ao setor responsável (' + setorDestino + ') para conhecimento e providências.'
-      },
-      {
-        etapa: 4,
-        titulo: 'Em Averiguação e Diligência',
-        setor: setorDestino,
-        status: 'pendente',
-        dataHora: 'Aguardando movimentação',
-        descricao: 'Apuração técnica dos fatos relatados, análise dos anexos enviados e emissão de parecer setorial.'
-      },
-      {
-        etapa: 5,
-        titulo: 'Resposta Oficial e Conclusão',
-        setor: 'Ouvidoria GCM',
-        status: 'pendente',
-        dataHora: 'Prazo legal: até 30 dias (Lei nº 13.460/2017)',
-        descricao: 'Consolidação da resposta oficial e disponibilização da conclusão ao manifestante.'
+  function openHashModalPortal() {
+    showBridgeModal(`
+      <h2>🔐 Validar Autenticidade de Documento PDF (Hash)</h2>
+      <p style="font-size:13px; color:#94a3b8;">Informe o código Hash impresso no rodapé do documento oficial da GCM Valparaíso:</p>
+      <input class="gcm-bridge-input" id="br-hash-code" placeholder="Ex: GCM-VAL-2026-...">
+      <button class="gcm-bridge-btn" id="br-hash-btn">🔍 Consultar Autenticidade</button>
+      <div id="br-hash-out" style="margin-top:12px;"></div>
+    `);
+    document.getElementById('br-hash-btn').addEventListener('click', () => {
+      const code = document.getElementById('br-hash-code').value;
+      const out = document.getElementById('br-hash-out');
+      const found = validarHash(code);
+      if (found) {
+        out.innerHTML = `<div style="padding:12px; background:rgba(34,197,94,0.18); border:1px solid #22c55e; border-radius:8px; color:#dcfce7;">
+          <strong>✅ DOCUMENTO AUTÊNTICO</strong><br>
+          Código: <strong>${esc(found.code)}</strong><br>
+          Módulo: ${esc(found.modulo)} • Tipo: ${esc(found.tipo)}<br>
+          Título: ${esc(found.titulo)}<br>
+          Emitido em: ${esc(found.emitidoEm)}
+        </div>`;
+      } else {
+        out.innerHTML = `<div style="padding:12px; background:rgba(239,68,68,0.18); border:1px solid #ef4444; border-radius:8px; color:#fecaca;">
+          <strong>❌ Código Hash não encontrado.</strong> Confira se digitou corretamente.
+        </div>`;
       }
-    ];
+    });
   }
 
-  global.GCMIntranetBridge = {
-    STORAGE_KEY: CMS_STORAGE_KEY,
-    INTRANET_STORAGE_KEY: INTRANET_STORAGE_KEY,
-    USERS_STORAGE_KEY: USERS_STORAGE_KEY,
-    SESSION_STORAGE_KEY: SESSION_STORAGE_KEY,
-    SSO_STORAGE_KEY: SSO_STORAGE_KEY,
-    SETORES_LC102: SETORES_LC102,
-    MAX_DESTAQUES_HOME: 5,
-    carregarCMS: carregarCMS,
-    salvarCMS: salvarCMS,
-    carregarIntranet: carregarIntranet,
-    salvarIntranet: salvarIntranet,
-    carregarUsuarios: carregarUsuarios,
-    salvarUsuarios: salvarUsuarios,
-    autenticarIntranet: autenticarIntranet,
-    lerSessaoIntranet: lerSessaoIntranet,
-    encerrarSessaoIntranet: encerrarSessaoIntranet,
-    prepararAcessoSistema: prepararAcessoSistema,
-    publicarNoticia: publicarNoticia,
-    definirSetorDestinoOuvidoria: definirSetorDestinoOuvidoria,
-    criarTramitacaoInicial: criarTramitacaoInicial
+  function mountFloatingDock() {
+    if (document.getElementById('gcm-bridge-dock')) return;
+    // Só monta dock no Portal (fora da pasta /intranet/)
+    if (window.location.pathname.includes('/intranet')) return;
+    injectBridgeStyles();
+    const dock = document.createElement('div');
+    dock.id = 'gcm-bridge-dock';
+    dock.className = 'gcm-bridge-dock';
+    dock.innerHTML = `
+      <button class="gcm-bridge-dock-btn" id="dock-btn-ouv">📣 Enviar à Ouvidoria</button>
+      <button class="gcm-bridge-dock-btn" id="dock-btn-hash">🔐 Validar PDF (Hash)</button>
+    `;
+    document.body.appendChild(dock);
+    document.getElementById('dock-btn-ouv').addEventListener('click', openOuvidoriaPortalModal);
+    document.getElementById('dock-btn-hash').addEventListener('click', openHashModalPortal);
+  }
+
+  // API pública para o Portal chamar se desejar
+  window.GCMBridge = {
+    getNoticias: getPublishedNoticias,
+    syncNoticias: syncNoticiasToPortal,
+    enviarOuvidoria,
+    validarHash,
+    abrirOuvidoria: openOuvidoriaPortalModal,
+    abrirValidadorHash: openHashModalPortal
   };
-})(window);
+
+  function boot() {
+    syncNoticiasToPortal();
+    hookExistingOuvidoriaForms();
+    mountFloatingDock();
+    window.addEventListener('storage', (e) => {
+      if (e.key === KEYS.NOTICIAS) syncNoticiasToPortal();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
