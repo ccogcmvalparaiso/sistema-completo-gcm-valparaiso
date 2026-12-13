@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://*.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.gstatic.com https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://nominatim.openstreetmap.org https://photon.komoot.io https://api.bigdatacloud.net https://worldtimeapi.org https://timeapi.io https:; font-src 'self' data:; media-src 'self' blob: mediastream:; worker-src 'self' blob:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF" id="metaThemeColor">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GCM Ponto/Escala">
+  <link rel="manifest" href="manifest.json?v=19">
+  <link rel="icon" type="image/png" href="icon-192.png?v=19">
+  <link rel="apple-touch-icon" href="icon-192.png?v=19">
+  <title>GCM Valparaíso de Goiás — Folha de Ponto, Escala 24x72, Permutas, Banco de Horas e Cartão Programa</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="styles.css?v=19">
+  <script>
+    // Captura imediata do instalador nativo do celular ANTES de qualquer script externo carregar
+    window.__pwaInstallEvent = null;
+    window.__pwaInstalado = false;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__pwaInstallEvent = e;
+      window.dispatchEvent(new CustomEvent('gcm:pwa-pronto'));
+    });
+    window.addEventListener('appinstalled', function () {
+      window.__pwaInstallEvent = null;
+      window.__pwaInstalado = true;
+      window.dispatchEvent(new CustomEvent('gcm:pwa-instalado'));
+    });
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      navigator.serviceWorker.register('./sw.js?v=19', { scope: './' }).catch(function () {});
+    }
+  </script>
+</head>
+<body data-perfil="AGENTE">
+
+  <!-- TELA DE LOGIN (CODIGO 4 DIGITOS) -->
+  <div id="telaAuth" class="auth-overlay">
+    <div class="auth-card">
+      <div id="bannerInstallDiretoLogin" class="install-direto-bar oculto">
+        <div>
+          <strong>Instalar no Celular</strong>
+          <span>Salva o ícone da GCM na tela inicial (1 toque)</span>
+        </div>
+        <button type="button" class="btn btn-primario btn-sm" id="btnInstallDiretoLogin">Instalar</button>
+      </div>
+      <div class="auth-topo">
+        <img src="logo.png" alt="Brasão GCM Valparaíso de Goiás" class="auth-logo">
+        <div>
+          <h1 class="auth-titulo">GCM Valparaíso de Goiás</h1>
+          <p class="auth-sub">Folha de Ponto · Escala 24x72 · Permutas · Banco de Horas</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab ativo" id="btnTabEntrar">Entrar</button>
+        <button type="button" class="auth-tab" id="btnTabCadastrar">Solicitar Cadastro</button>
+      </div>
+
+      <form id="formLogin" class="auth-form">
+        <div class="campo">
+          <label for="inpLoginUser">Login ou Nome Completo</label>
+          <input type="text" id="inpLoginUser" autocomplete="username" placeholder="Ex.: admin ou Anderson Pereira Costa" required>
+        </div>
+        <div class="campo">
+          <label for="inpLoginPass">Senha</label>
+          <input type="password" id="inpLoginPass" autocomplete="current-password" placeholder="Digite sua senha" required>
+        </div>
+        <div id="msgAuthErro" class="alerta-inline erro oculto"></div>
+        <button type="submit" class="btn btn-primario btn-bloco">Entrar no Sistema</button>
+        <button type="button" class="link-discreto" id="btnEsqueciSenha">Esqueci minha senha (solicitar redefinição ao Administrador)</button>
+        <p class="auth-dica">Acesso inicial Administrador: usuário <strong>admin</strong> · senha inicial <strong>0153</strong></p>
+      </form>
+
+      <form id="formCadastro" class="auth-form oculto">
+        <div class="campo">
+          <label for="inpCadNome">Nome Completo (conferido com a lista oficial da GCM)</label>
+          <input type="text" id="inpCadNome" placeholder="Digite seu nome completo exatamente como na lista" required>
+        </div>
+        <div class="grid-2">
+          <div class="campo"><label for="inpCadUser">Login de Acesso</label><input type="text" id="inpCadUser" placeholder="Ex.: anderson" required></div>
+          <div class="campo"><label for="inpCadMat">Matrícula (Fixa após cadastrada)</label><input type="text" id="inpCadMat" placeholder="Opcional se ainda não tiver"></div>
+        </div>
+        <div class="grid-2">
+          <div class="campo">
+            <label for="selCadTipoEmail">Tipo de E-mail</label>
+            <select id="selCadTipoEmail">
+              <option value="INSTITUCIONAL">E-mail Institucional (GCM / Prefeitura)</option>
+              <option value="PESSOAL" selected>E-mail Pessoal (Gmail / Outro)</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="inpCadEmail">E-mail</label>
+            <input type="email" id="inpCadEmail" placeholder="Ex.: nome@gmail.com">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="inpCadPass">Crie sua Senha (mín. 6 caracteres — letras, números ou frase curta)</label>
+          <input type="password" id="inpCadPass" minlength="6" placeholder="Crie uma senha fácil de lembrar" required>
+        </div>
+        <div id="msgCadInfo" class="alerta-inline oculto"></div>
+        <button type="submit" class="btn btn-primario btn-bloco">Enviar Solicitação ao Administrador</button>
+        <p class="auth-dica">O sistema cruza seu <strong>Nome Completo</strong> com a base oficial dos 64 guardas e envia para aprovação do Administrador.</p>
+      </form>
+
+      <div class="auth-rodape">
+        <div class="acoes-linha" style="justify-content:center;">
+          <button type="button" class="btn btn-acao-destaque btn-sm" id="btnInstalarAppAuth">Instalar App no Celular</button>
+          <button type="button" class="btn btn-sec btn-sm" id="btnTemaAuth">Modo Noturno (Preto)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APLICACAO PRINCIPAL -->
+  <div id="appShell" class="app-shell oculto">
+    <div id="sidebarBackdrop" class="sidebar-backdrop oculto"></div>
+
+    <!-- MENU LATERAL POLICIAL SOBRIO -->
+    <aside id="sidebarMenu" class="sidebar">
+      <div class="sidebar-topo">
+        <img src="logo.png" alt="GCM Valparaíso" class="sidebar-logo">
+        <div class="sidebar-marca">
+          <strong>GCM VALPARAÍSO</strong>
+          <span>Operacional · <strong>v19.0</strong></span>
+        </div>
+        <button type="button" class="btn btn-sec btn-sm btn-fechar-side" id="btnFecharSidebar">X</button>
+      </div>
+
+      <div class="sidebar-grupo">SERVIÇO DIÁRIO</div>
+      <nav class="sidebar-nav">
+        <button type="button" class="side-btn ativo" data-aba="secPonto">
+          <span class="side-bar"></span><span>Folha de Ponto (Hoje)</span>
+        </button>
+        <button type="button" class="side-btn" data-aba="secCartao">
+          <span class="side-bar"></span><span>Cartão Programa e Mapa</span>
+        </button>
+        <button type="button" class="side-btn" data-aba="secMinhaFolha">
+          <span class="side-bar"></span><span>Minha Folha de Ponto (PDF)</span>
+        </button>
+        <button type="button" class="side-btn" data-aba="secEscalas">
+          <span class="side-bar"></span><span>Escala 24x72 e Permutas</span>
+        </button>
+        <button type="button" class="side-btn" data-aba="secAfastamentos">
+          <span class="side-bar"></span><span>Atestados, Férias e Baixas</span>
+        </button>
+        <button type="button" class="side-btn" data-aba="secBancoHoras">
+          <span class="side-bar"></span><span>Banco de Horas e Extras</span>
+        </button>
+        <button type="button" class="side-btn" data-aba="secEventos">
+          <span class="side-bar"></span><span>Eventos e Operações Extras</span>
+        </button>
+        <button type="button" class="side-btn" data-aba="secAutenticacao">
+          <span class="side-bar"></span><span>Validar Autenticidade</span>
+        </button>
+        <button type="button" class="side-btn" data-aba="secUsuario">
+          <span class="side-bar"></span><span>Configurações do Usuário</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-grupo so-gestao">GESTÃO E ADMINISTRAÇÃO</div>
+      <nav class="sidebar-nav so-gestao">
+        <button type="button" class="side-btn so-gestao" data-aba="secEfetivo">
+          <span class="side-bar"></span><span>Efetivo da Guarda (64)</span>
+        </button>
+        <button type="button" class="side-btn so-admin" data-aba="secAuditoria30">
+          <span class="side-bar"></span><span>Auditoria 30 Dias (Admin)</span>
+        </button>
+        <button type="button" class="side-btn so-admin" data-aba="secSistema">
+          <span class="side-bar"></span><span>Contas, Base e Banco</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-rodape">
+        <div class="sidebar-grupo" style="margin:0 0 6px 2px;">EQUIPES (CLIQUE PARA VER)</div>
+        <div class="side-legenda-tatica">
+          <button type="button" class="insig insig-btn eq-ALFA" data-ver-equipe="ALFA">ALFA</button>
+          <button type="button" class="insig insig-btn eq-BRAVO" data-ver-equipe="BRAVO">BRAVO</button>
+          <button type="button" class="insig insig-btn eq-CHARLIE" data-ver-equipe="CHARLIE">CHARLIE</button>
+          <button type="button" class="insig insig-btn eq-DELTA" data-ver-equipe="DELTA">DELTA</button>
+        </div>
+        <div class="side-user">
+          <strong id="lblUsuarioTopo">—</strong>
+          <span id="lblPerfilTopo" class="badge badge-invertido">—</span>
+        </div>
+        <button type="button" class="btn btn-acao-destaque btn-sm btn-bloco mt-8" id="btnInstalarAppSide">Instalar App no Celular</button>
+        <button type="button" class="btn btn-sec btn-sm btn-bloco mt-4" id="btnAlterarMeuCodigoTopo">Alterar a Minha Senha</button>
+        <button type="button" class="btn btn-sec btn-sm btn-bloco mt-4" id="btnSair">Sair</button>
+      </div>
+    </aside>
+
+    <!-- AREA PRINCIPAL -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-esq">
+          <button type="button" class="btn btn-sec btn-sm" id="btnToggleMenu">&#9776; Menu</button>
+          <div class="topbar-marca">
+            <span class="topbar-titulo" id="lblTituloPaginaAtual">Folha de Ponto (Hoje)</span>
+            <span class="topbar-sub" id="lblSubtopo">GCM Valparaíso de Goiás</span>
+          </div>
+        </div>
+        <div class="topbar-dir">
+          <button type="button" class="btn btn-primario btn-sm" id="btnTopoRegistrarPonto">Registrar Folha de Ponto</button>
+          <button type="button" class="btn btn-sec btn-sm" id="btnAtualizarApp" title="Limpa cache antigo e recarrega a versão mais recente">Atualizar App (v19)</button>
+          <span id="badgeSync" class="badge badge-neutro" title="Mostra onde os dados estão salvos (no aparelho ou na nuvem)">Salvo Local</span>
+          <button type="button" class="btn btn-sec btn-sm" id="btnTema">Modo Noturno</button>
+        </div>
+      </header>
+
+      <main class="conteudo">
+        <!-- BARRA DE INSTALACAO DIRETA NO CELULAR (1 TOQUE — SEM LINK EXTERNO) -->
+        <div id="bannerInstallDiretoApp" class="install-direto-bar oculto" style="margin-bottom:12px;">
+          <div>
+            <strong>Instalar Escala GCM direto neste celular</strong>
+            <span>Toque em Instalar para baixar o aplicativo direto na sua tela inicial, sem abrir outro site.</span>
+          </div>
+          <div class="acoes-linha" style="width:auto;">
+            <button type="button" class="btn btn-primario btn-sm" id="btnInstallDiretoApp">Instalar Agora</button>
+            <button type="button" class="btn btn-sec btn-sm" id="btnFecharBannerInstall">Depois</button>
+          </div>
+        </div>
+
+        <!-- ALERTA DE CADASTROS PENDENTES / FORA DA LISTA OFICIAL DO PDF (EXCLUSIVO ADMIN) -->
+        <div id="bannerCadastrosAdmin" class="banner-prioritario urgente oculto so-admin"></div>
+
+        <!-- AVISO DE AUDITORIA DE 30 DIAS PRONTA (EXCLUSIVO ADMIN) -->
+        <div id="bannerAuditoria30Admin" class="banner-prioritario auditoria oculto so-admin"></div>
+
+        <!-- AVISO INTELIGENTE DE PONTO (RESPEITA 24x72 vs ADMINISTRATIVO) -->
+        <div id="bannerAvisoPontoInicial" class="banner-prioritario oculto"></div>
+
+        <!-- ===================================================== -->
+        <!-- 1. FOLHA DE PONTO E PLANTAO DO DIA (PRIMEIRA TELA!)   -->
+        <!-- ===================================================== -->
+        <section id="secPonto" class="secao-aba ativa">
+          <div id="faixaPlantaoHoje" class="faixa-plantao"></div>
+
+          <div class="subtabs mt-12">
+            <button type="button" class="subtab ativo" data-sub="subPtRegistrar">Registrar Ponto (Entrada e Saída)</button>
+            <button type="button" class="subtab so-gestao" data-sub="subPtFrequencia">Frequência dos Escalados do Dia e Justificativas</button>
+            <button type="button" class="subtab" data-sub="subPtHistorico">Histórico Completo de Batidas</button>
+          </div>
+
+          <!-- 1.1 REGISTRAR PONTO -->
+          <div id="subPtRegistrar" class="subpainel ativo">
+            <div class="grid-2-assimetrico">
+              <div class="card">
+                <div class="card-cab">
+                  <h3>Registro de Ponto Autenticado</h3>
+                  <span id="lblRelogioPonto" class="badge badge-invertido">--:--:--</span>
+                </div>
+
+                <div class="campo mt-12">
+                  <label for="inpIdentificaGuarda">Digite seu Nome Completo (vínculo exclusivo pelo nome)</label>
+                  <input type="text" id="inpIdentificaGuarda" autocomplete="off" placeholder="Digite seu nome completo (ex.: Anderson Pereira Costa)...">
+                  <div id="listaSugestoesGuarda" class="sugestoes-box oculto"></div>
+                </div>
+
+                <div id="cardGuardaIdentificado" class="guarda-id-box oculto mt-8"></div>
+
+                <div class="grid-2 mt-12">
+                  <div class="campo">
+                    <label for="selPontoTipo">Tipo de Batida</label>
+                    <select id="selPontoTipo">
+                      <option value="ENTRADA">1. ENTRADA (Início de Turno)</option>
+                      <option value="SAIDA">2. SAÍDA (Encerramento de Turno)</option>
+                    </select>
+                  </div>
+                  <div class="campo">
+                    <label for="inpPontoPosto">Viatura / Setor / Posto</label>
+                    <input type="text" id="inpPontoPosto" placeholder="Preenchido pela escala ou edite">
+                  </div>
+                </div>
+
+                <!-- JANELA DE HORARIO ESTIPULADO (EX.: 06:30 AS 07:10 P/ TURNO 07:00) -->
+                <div id="boxJanelaHorarioPonto" class="horario-janela-box oculto"></div>
+
+                <!-- FOTO AO VIVO -->
+                <div class="box-borda mt-12">
+                  <div class="card-cab">
+                    <h4>Foto ao Vivo (Câmera Obrigatória)</h4>
+                    <span id="statusFoto" class="badge badge-neutro">Pendente</span>
+                  </div>
+                  <div class="camera-box mt-8">
+                    <video id="videoCamera" autoplay playsinline muted class="oculto"></video>
+                    <canvas id="canvasFoto" class="oculto"></canvas>
+                    <img id="imgPreviewFoto" class="oculto" alt="Foto capturada">
+                    <div id="placeholderCamera" class="camera-placeholder">Clique em "Abrir Câmera" para registrar sua foto ao vivo.</div>
+                  </div>
+                  <div class="acoes-linha mt-8">
+                    <button type="button" class="btn btn-acao-destaque btn-sm" id="btnAbrirCamera">Abrir Câmera ao Vivo</button>
+                    <button type="button" class="btn btn-primario btn-sm" id="btnCapturarFoto" disabled>Capturar Foto</button>
+                    <button type="button" class="btn btn-sec btn-sm" id="btnRefazerFoto" disabled>Refazer</button>
+                  </div>
+                </div>
+
+                <!-- LOCALIZACAO AUTOMATICA -->
+                <div class="box-borda mt-12">
+                  <div class="card-cab">
+                    <h4>Localização Automática do Registro</h4>
+                    <span id="statusGpsBadge" class="badge badge-pendente">Capturando automaticamente...</span>
+                  </div>
+                  <div id="painelResultadoGps" class="gps-resultado mt-8">
+                    <span class="subtexto">O GPS verifica automaticamente se o registro está na região de Valparaíso de Goiás.</span>
+                  </div>
+                  <div id="boxJustificativaForaValparaiso" class="box-fora-valp aviso-suave oculto mt-8">
+                    <h4>AVISO: VOCÊ ESTÁ FORA DO PERÍMETRO DE VALPARAÍSO DE GOIÁS</h4>
+                    <p class="subtexto" id="lblLocalForaValp" style="color:var(--text);">Você pode registrar o ponto normalmente. O sistema emitirá um aviso para ciência do Comando.</p>
+                    <div class="campo">
+                      <label for="selMotivoForaValp">Motivo (Opcional — se quiser informar agora ao Comando)</label>
+                      <select id="selMotivoForaValp">
+                        <option value="">Não informar agora (registrar direto)</option>
+                        <option value="Apoio em ocorrência externa / Delegacia / IML">Apoio em ocorrência externa / Delegacia / IML</option>
+                        <option value="Manutenção ou abastecimento de viatura">Manutenção ou abastecimento de viatura</option>
+                        <option value="Curso, instrução ou missão externa autorizada">Curso, instrução ou missão externa autorizada</option>
+                        <option value="Serviço administrativo / Reunião em outro órgão">Serviço administrativo / Reunião em outro órgão</option>
+                        <option value="Outro motivo">Outro motivo</option>
+                      </select>
+                    </div>
+                    <div class="campo">
+                      <label for="inpDetalheForaValp">Explicação para o Comando (Opcional)</label>
+                      <textarea id="inpDetalheForaValp" rows="2" placeholder="Opcional: se desejar, escreva o motivo ou informe depois ao Comando..."></textarea>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="campo mt-12">
+                  <label for="inpPontoObs">Observação (Opcional — ex.: permuta, prorrogação de ocorrência)</label>
+                  <input type="text" id="inpPontoObs" placeholder="Opcional">
+                </div>
+
+                <div id="msgPontoErro" class="alerta-inline erro oculto mt-8"></div>
+                <button type="button" class="btn btn-primario btn-bloco mt-12" id="btnConfirmarPonto">Confirmar e Emitir Comprovante de Ponto</button>
+              </div>
+
+              <!-- RESUMO ESCALADOS HOJE -->
+              <div class="card">
+                <div class="card-cab">
+                  <div>
+                    <h3 id="tituloResumoHoje">Escalados Hoje — Resumo em Tempo Real</h3>
+                    <p class="subtexto" id="lblResumoEscaladosHoje">—</p>
+                  </div>
+                  <button type="button" class="btn btn-sec btn-sm so-gestao" id="btnVerFrequenciaCompleta">Abrir Frequência e Justificativas</button>
+                </div>
+                <div class="tabela-wrap mt-12">
+                  <table class="tabela">
+                    <thead>
+                      <tr><th>Nº</th><th>Guarda</th><th>Setor / VTR</th><th>Entrada</th><th>Saída</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="tbodyResumoHoje"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- CARTAO PROGRAMA OPERACIONAL AUTOMATICO DO TURNO (SEU SETOR + TODOS OS SETORES) -->
+            <div class="card mt-16" id="cardCartaoProgramaPontoDia">
+              <div class="card-cab">
+                <div>
+                  <h3 id="tituloCpTelaPonto">Cartão Programa Operacional do Turno de Hoje</h3>
+                  <p class="subtexto" id="subCpTelaPonto">O que você e cada viatura/setor vão executar no serviço de hoje.</p>
+                </div>
+                <div class="acoes-linha">
+                  <button type="button" class="btn btn-acao-destaque btn-sm oculto" id="btnCpTelaPontoMeu">PDF Meu Setor</button>
+                  <button type="button" class="btn btn-primario btn-sm" id="btnCpTelaPontoTodos">PDF Completo (Todos os Setores)</button>
+                </div>
+              </div>
+              <div id="conteudoCpTelaPonto" class="lista-compacta mt-12"></div>
+            </div>
+          </div>
+
+          <!-- 1.2 FREQUENCIA DO DIA + JUSTIFICATIVAS -->
+          <div id="subPtFrequencia" class="subpainel">
+            <div class="card">
+              <div class="filtros-linha">
+                <div class="campo"><label for="inpFreqData">Data da Folha de Ponto</label><input type="date" id="inpFreqData"></div>
+                <div class="campo"><label for="fltFreqBusca">Buscar Nº ou Nome</label><input type="text" id="fltFreqBusca" placeholder="Ex.: 03 ou nome..."></div>
+                <div class="campo"><label for="fltFreqSituacao">Situação</label>
+                  <select id="fltFreqSituacao">
+                    <option value="">Todos os Escalados</option>
+                    <option value="EM_SERVICO">Em Serviço (Verde)</option>
+                    <option value="PRESENTE">Turno Completo (Verde)</option>
+                    <option value="PENDENTE">Pendente (Laranja)</option>
+                    <option value="FALTOU">Faltou (Vermelho)</option>
+                    <option value="JUSTIFICADO">Justificado (Atestado / Férias / Permuta)</option>
+                  </select>
+                </div>
+                <div class="campo campo-btn"><button type="button" class="btn btn-sec" id="btnAbrirRelComandoFreq">Relatório p/ Comando (PDF)</button></div>
+                <div class="campo campo-btn"><button type="button" class="btn btn-primario" id="btnPdfFolhaDia">PDF Autenticado do Dia</button></div>
+              </div>
+
+              <div class="regra-box mt-12" id="boxInfoEscalaDiaFreq">—</div>
+
+              <div class="tabela-wrap mt-12">
+                <table class="tabela">
+                  <thead>
+                    <tr>
+                      <th>Nº</th><th>Guarda GCM</th><th>Equipe / Setor</th>
+                      <th>Entrada</th><th>Saída</th>
+                      <th>Situação / Justificativa</th><th class="so-gestao">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyFrequenciaDia"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1.3 HISTORICO DE BATIDAS -->
+          <div id="subPtHistorico" class="subpainel">
+            <div class="card">
+              <div class="card-cab">
+                <h3>Histórico de Batidas e Comprovantes</h3>
+                <button type="button" class="btn btn-primario btn-sm" id="btnPdfFolhaMensal">PDF Autenticado Espelho Mensal</button>
+              </div>
+              <div class="filtros-linha mt-12">
+                <div class="campo"><label for="fltPontoMes">Mês</label><input type="month" id="fltPontoMes"></div>
+                <div class="campo"><label for="fltPontoBusca">Buscar Nº, Nome ou Protocolo</label><input type="text" id="fltPontoBusca" placeholder="Ex.: 03, nome ou PT-..."></div>
+                <div class="campo"><label for="fltPontoTipo">Tipo</label>
+                  <select id="fltPontoTipo">
+                    <option value="">Todos</option>
+                    <option value="ENTRADA">Entrada</option>
+                    <option value="SAIDA">Saída</option>
+                  </select>
+                </div>
+                <div class="campo"><label for="fltPontoStatus">Verificação</label>
+                  <select id="fltPontoStatus">
+                    <option value="">Todos</option>
+                    <option value="OK">Local Regular</option>
+                    <option value="FORA_VALPARAISO">Fora de Valparaíso</option><option value="FORA_BASE">Fora da Base</option>
+                    <option value="IRREGULAR">Sinal Irregular</option>
+                  </select>
+                </div>
+              </div>
+              <div class="tabela-wrap mt-12">
+                <table class="tabela">
+                  <thead><tr><th>Foto</th><th>Data / Hora</th><th>Nº / Guarda</th><th>Batida</th><th>Localização</th><th>Protocolo / Status</th></tr></thead>
+                  <tbody id="tbodyPontos"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- 1B. MINHA FOLHA DE PONTO (AUTOATENDIMENTO EM PDF)     -->
+        <!-- ===================================================== -->
+        <section id="secMinhaFolha" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Minha Folha de Ponto Individual (PDF Autenticado)</h2>
+              <p class="subtexto">Baixe sua folha de ponto oficial em PDF com sua foto, todas as fotos das batidas, datas, horários, localização e código autenticador SHA-256.</p>
+            </div>
+            <div class="acoes-linha">
+              <button type="button" class="btn btn-sec" id="btnAtualizarFotoPerfil">Tirar / Atualizar Minha Foto</button>
+              <button type="button" class="btn btn-primario" id="btnBaixarMinhaFolhaPdf">Baixar Minha Folha em PDF (Autenticado)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="filtros-linha">
+              <div class="campo" id="wrapSelAgenteMinhaFolha">
+                <label for="selMfAgente">Guarda GCM (Agente vê somente a própria folha)</label>
+                <select id="selMfAgente"></select>
+              </div>
+              <div class="campo">
+                <label for="selMfPeriodo">Período da Folha</label>
+                <select id="selMfPeriodo">
+                  <option value="HOJE">Turno de Hoje (Entrada e Saída)</option>
+                  <option value="7D">Últimos 7 dias</option>
+                  <option value="30D" selected>Últimos 30 dias</option>
+                  <option value="MES">Mês Inteiro</option>
+                  <option value="CUSTOM">Período Personalizado</option>
+                </select>
+              </div>
+              <div class="campo" id="wrapMfMes">
+                <label for="inpMfMes">Mês / Ano</label>
+                <input type="month" id="inpMfMes">
+              </div>
+              <div class="campo oculto" id="wrapMfIni">
+                <label for="inpMfDataIni">Data Inicial</label>
+                <input type="date" id="inpMfDataIni">
+              </div>
+              <div class="campo oculto" id="wrapMfFim">
+                <label for="inpMfDataFim">Data Final</label>
+                <input type="date" id="inpMfDataFim">
+              </div>
+            </div>
+
+            <div id="avisoVinculoAgente" class="alerta-inline erro oculto mt-12"></div>
+
+            <div id="cardPerfilMinhaFolha" class="perfil-ponto-card mt-16"></div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="card-cab">
+              <h3>Registros de Ponto no Período (Fotos, Data, Hora, Localização e Protocolo)</h3>
+              <span id="badgeQtdMfBatidas" class="badge badge-invertido">0 batidas</span>
+            </div>
+            <div class="tabela-wrap mt-12">
+              <table class="tabela">
+                <thead>
+                  <tr>
+                    <th>Foto da Batida</th>
+                    <th>Data e Hora</th>
+                    <th>Tipo / Posto</th>
+                    <th>Localização (Endereço e GPS)</th>
+                    <th>Protocolo / Autenticação</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyMinhaFolha"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="card-cab">
+              <h3>Justificativas e Permutas no Período</h3>
+              <span id="badgeQtdMfOcorr" class="badge badge-neutro">0</span>
+            </div>
+            <div id="listaMfOcorrencias" class="lista-compacta mt-8"></div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- 2. ESCALA CONTINUA 24x72 E PERMUTAS                   -->
+        <!-- ===================================================== -->
+        <section id="secEscalas" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Escala Contínua 24x72 e Permutas</h2>
+              <p class="subtexto">Escala autoalimentada todo dia + controle oficial de permutas de serviço integradas à Folha de Ponto.</p>
+            </div>
+            <div class="acoes-linha">
+              <button type="button" class="btn btn-sec so-gestao" id="btnAbrirRelComandoEsc">Relatório p/ Comando (Faltas e Atestados)</button>
+              <button type="button" class="btn btn-primario" id="btnExportarPdfEscala">PDF Autenticado da Escala 24x72</button>
+            </div>
+          </div>
+
+          <div class="subtabs">
+            <button type="button" class="subtab ativo" data-sub="subEscCalendario">Escala Contínua (Autoalimentada)</button>
+            <button type="button" class="subtab" data-sub="subEscPermutas">Permutas de Serviço</button>
+            <button type="button" class="subtab" data-sub="subEscQuadroPessoas">Quadro Nominal por Guarda</button>
+            <button type="button" class="subtab so-gestao" data-sub="subEscEquipes">Montar 4 Equipes</button>
+            <button type="button" class="subtab so-gestao" data-sub="subEscSetores">Setores e Responsáveis</button>
+            <button type="button" class="subtab so-gestao" data-sub="subEscAdm12">Administrativo e 12x36</button>
+            <button type="button" class="subtab so-gestao" data-sub="subEscResp">Assinaturas PDF</button>
+          </div>
+
+          <!-- 2.1 ESCALA CONTINUA -->
+          <div id="subEscCalendario" class="subpainel ativo">
+            <div class="card">
+              <div class="filtros-linha">
+                <div class="campo">
+                  <label for="selModoEscala">Modo de Visualização</label>
+                  <select id="selModoEscala">
+                    <option value="CONTINUO_30">Contínuo: Hoje + Próximos 30 dias (Autoalimentado)</option>
+                    <option value="CONTINUO_60">Contínuo: Hoje + Próximos 60 dias (Autoalimentado)</option>
+                    <option value="CONTINUO_90">Contínuo: Hoje + Próximos 90 dias (Autoalimentado)</option>
+                    <option value="MES">Mês Fechado Específico</option>
+                  </select>
+                </div>
+                <div class="campo oculto" id="wrapMesEscala"><label for="selMesEscala">Mês / Ano</label><input type="month" id="selMesEscala"></div>
+                <div class="campo so-gestao"><label for="inpDataBaseAlfa">Data-Base (Dia da Equipe ALFA)</label><input type="date" id="inpDataBaseAlfa"></div>
+                <div class="campo so-gestao"><label for="inpHorarioTroca">Turno</label><input type="text" id="inpHorarioTroca" value="07:00 às 07:00"></div>
+                <div class="campo campo-btn so-gestao"><button type="button" class="btn btn-primario" id="btnSalvarCiclo24">Salvar Ciclo</button></div>
+              </div>
+              <div class="regra-box mt-12" id="boxResumoEscalaContinua"></div>
+              <div class="tabela-wrap mt-12">
+                <table class="tabela">
+                  <thead>
+                    <tr><th>Data</th><th>Sem.</th><th>Serviço 24h</th><th>ALFA</th><th>BRAVO</th><th>CHARLIE</th><th>DELTA</th><th>Ações</th></tr>
+                  </thead>
+                  <tbody id="tbodyCalendario24"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2.2 PERMUTAS DE SERVICO (NOVO!) -->
+          <div id="subEscPermutas" class="subpainel">
+            <div class="grid-2-assimetrico">
+              <div class="card">
+                <h3>Solicitar / Registrar Permuta de Serviço</h3>
+                <p class="subtexto mt-4">Quando aprovada pela Gestão/Comando, a troca reflete automaticamente na Folha de Ponto do dia.</p>
+
+                <div class="campo mt-12">
+                  <label for="selPermTipo">Tipo de Permuta</label>
+                  <select id="selPermTipo">
+                    <option value="TROCA_PLANTAO_24H">Troca de Plantão Completo (24h × 24h)</option>
+                    <option value="PERMUTA_PARCIAL_12H_DIA">Permuta Parcial 12h — Diurno (07h às 19h)</option>
+                    <option value="PERMUTA_PARCIAL_12H_NOITE">Permuta Parcial 12h — Noturno (19h às 07h)</option>
+                    <option value="COBERTURA_POSTO">Cobertura de Posto / Viatura no Turno</option>
+                    <option value="SUBSTITUICAO_BANCO_HORAS">Substituição com Compensação em Banco de Horas</option>
+                  </select>
+                </div>
+
+                <div class="campo mt-8">
+                  <label for="selPermSolicitante">Guarda Solicitante (quem sai do plantão)</label>
+                  <select id="selPermSolicitante"></select>
+                </div>
+
+                <div class="campo mt-8">
+                  <label for="selPermSubstituto">Guarda Substituto (quem assume o serviço)</label>
+                  <select id="selPermSubstituto"></select>
+                </div>
+
+                <div class="grid-2 mt-8">
+                  <div class="campo"><label for="inpPermDataOrig">Data do Plantão Original</label><input type="date" id="inpPermDataOrig"></div>
+                  <div class="campo"><label for="inpPermDataComp">Data da Devolução / Troca (Opcional)</label><input type="date" id="inpPermDataComp"></div>
+                </div>
+
+                <div class="campo mt-8">
+                  <label for="inpPermMotivo">Motivo / Justificativa da Permuta</label>
+                  <textarea id="inpPermMotivo" rows="2" placeholder="Descreva o motivo da permuta..."></textarea>
+                </div>
+
+                <button type="button" class="btn btn-primario btn-bloco mt-12" id="btnSalvarPermuta">Registrar Solicitação de Permuta</button>
+              </div>
+
+              <div class="card">
+                <div class="card-cab">
+                  <h3>Controle de Permutas</h3>
+                  <div class="acoes-linha">
+                    <select id="fltPermStatus" style="padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;">
+                      <option value="">Todas</option>
+                      <option value="PENDENTE">Pendentes</option>
+                      <option value="APROVADA">Aprovadas</option>
+                      <option value="RECUSADA">Recusadas</option>
+                    </select>
+                    <button type="button" class="btn btn-sec btn-sm" id="btnPdfListaPermutas">PDF Relatório de Permutas</button>
+                  </div>
+                </div>
+                <div class="tabela-wrap mt-12">
+                  <table class="tabela">
+                    <thead>
+                      <tr><th>Tipo / Data</th><th>Solicitante → Substituto</th><th>Devolução</th><th>Status</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody id="tbodyPermutas"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2.3 QUADRO NOMINAL POR GUARDA -->
+          <div id="subEscQuadroPessoas" class="subpainel">
+            <div class="card">
+              <div class="filtros-linha">
+                <div class="campo"><label for="fltQpEquipe">Equipe</label>
+                  <select id="fltQpEquipe">
+                    <option value="">Todas</option>
+                    <option value="ALFA">ALFA</option><option value="BRAVO">BRAVO</option>
+                    <option value="CHARLIE">CHARLIE</option><option value="DELTA">DELTA</option>
+                    <option value="ADM">Administrativo</option><option value="12X36">12x36</option>
+                  </select>
+                </div>
+                <div class="campo"><label for="fltQpBusca">Buscar Nº ou Nome</label><input type="text" id="fltQpBusca" placeholder="Ex.: 03 ou nome..."></div>
+                <div class="campo campo-btn"><button type="button" class="btn btn-primario" id="btnPdfQuadroPessoas">PDF Autenticado deste Quadro</button></div>
+              </div>
+              <div class="tabela-wrap mt-12">
+                <table class="tabela">
+                  <thead><tr><th>Nº</th><th>Guarda GCM</th><th>Equipe</th><th>Setor / Viatura</th><th>Função</th><th>Próximos Dias de Serviço (30 dias)</th></tr></thead>
+                  <tbody id="tbodyQuadroPessoas"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2.4 MONTAR 4 EQUIPES (GESTAO) -->
+          <div id="subEscEquipes" class="subpainel">
+            <div class="card">
+              <div class="filtros-linha">
+                <div class="campo"><label for="selEquipeMontagem">Selecionar Equipe</label>
+                  <select id="selEquipeMontagem">
+                    <option value="ALFA">Equipe ALFA</option><option value="BRAVO">Equipe BRAVO</option>
+                    <option value="CHARLIE">Equipe CHARLIE</option><option value="DELTA">Equipe DELTA</option>
+                  </select>
+                </div>
+                <div class="campo campo-btn"><button type="button" class="btn btn-acao-destaque" id="btnAdicionarPosto">+ Novo Setor / Viatura</button></div>
+                <div class="campo campo-btn"><button type="button" class="btn btn-sec" id="btnAutoDistribuirEquipe">Auto-Preencher Equipe</button></div>
+                <div class="campo campo-btn"><button type="button" class="btn btn-primario" id="btnSalvarMontagemEquipe">Salvar Composição</button></div>
+              </div>
+              <div id="alertaConflitoEquipe" class="alerta-inline erro oculto mt-12"></div>
+              <div id="gridPostosEquipe" class="grid-2 mt-16"></div>
+            </div>
+          </div>
+
+          <!-- 2.5 SETORES E RESPONSAVEIS (GESTAO) -->
+          <div id="subEscSetores" class="subpainel">
+            <div class="card">
+              <div class="card-cab">
+                <div>
+                  <h3>Setores Operacionais e Responsáveis</h3>
+                  <p class="subtexto">Configure o responsável, bairros e faixa de identificação de cada setor (vinculado ao Mapa e ao Cartão Programa).</p>
+                </div>
+                <div class="acoes-linha">
+                  <button type="button" class="btn btn-acao-destaque" id="btnAddSetorDireto">+ Novo Setor / Viatura</button>
+                  <button type="button" class="btn btn-primario" id="btnSalvarSetoresResp">Salvar Setores</button>
+                </div>
+              </div>
+              <div id="listaSetoresResp" class="lista-editavel mt-16"></div>
+            </div>
+          </div>
+
+          <!-- 2.6 ADM E 12x36 (GESTAO) -->
+          <div id="subEscAdm12" class="subpainel">
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-cab">
+                  <h3>Expediente Administrativo (Seg–Sex · 08h às 17h)</h3>
+                  <button type="button" class="btn btn-sec btn-sm" id="btnAddCargoAdm">+ Cargo</button>
+                </div>
+                <p class="subtexto">Comando, Subcomando, Corregedoria e Ouvidoria com nomes provisórios para edição posterior.</p>
+                <div id="listaCargosAdm" class="lista-editavel mt-12"></div>
+                <div class="mt-12"><button type="button" class="btn btn-primario" id="btnSalvarAdm">Salvar Administrativo</button></div>
+              </div>
+              <div class="card">
+                <div class="card-cab">
+                  <h3>Escala Complementar 12x36</h3>
+                  <button type="button" class="btn btn-sec btn-sm" id="btnAddPosto12x36">+ Posto</button>
+                </div>
+                <div id="listaPostos12x36" class="lista-editavel mt-12"></div>
+                <div class="mt-12"><button type="button" class="btn btn-primario" id="btnSalvar12x36">Salvar 12x36</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2.7 ASSINATURAS (GESTAO) -->
+          <div id="subEscResp" class="subpainel">
+            <div class="card">
+              <h3>Assinaturas Oficiais nos PDFs</h3>
+              <div class="grid-2 mt-12">
+                <div class="box-borda">
+                  <h4>Responsável pela Escala</h4>
+                  <div class="campo mt-8"><label for="inpRespEscalanteNome">Nome</label><input type="text" id="inpRespEscalanteNome"></div>
+                  <div class="grid-2">
+                    <div class="campo"><label for="inpRespEscalanteCargo">Cargo</label><input type="text" id="inpRespEscalanteCargo"></div>
+                    <div class="campo"><label for="inpRespEscalanteMat">Matrícula</label><input type="text" id="inpRespEscalanteMat"></div>
+                  </div>
+                </div>
+                <div class="box-borda">
+                  <h4>Comando Homologador</h4>
+                  <div class="campo mt-8"><label for="inpRespComandoNome">Nome</label><input type="text" id="inpRespComandoNome"></div>
+                  <div class="grid-2">
+                    <div class="campo"><label for="inpRespComandoCargo">Cargo</label><input type="text" id="inpRespComandoCargo"></div>
+                    <div class="campo"><label for="inpRespComandoMat">Matrícula / Decreto</label><input type="text" id="inpRespComandoMat"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-16"><button type="button" class="btn btn-primario" id="btnSalvarResponsaveis">Salvar Assinaturas</button></div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- 2B. ATESTADOS MEDICOS, FERIAS, AFASTAMENTOS E BAIXAS  -->
+        <!-- ===================================================== -->
+        <section id="secAfastamentos" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Atestados Médicos, Férias e Afastamentos</h2>
+              <p class="subtexto">Cadastre quantos dias o guarda ficará fora, digitalize o atestado pela câmera ou anexe foto/PDF e emita o Relatório Oficial para o Comando.</p>
+            </div>
+            <div class="acoes-linha">
+              <button type="button" class="btn btn-primario so-gestao" id="btnAbrirRelComandoAf">Relatório Oficial p/ Comando (PDF)</button>
+            </div>
+          </div>
+
+          <div class="grid-2-assimetrico">
+            <div class="card so-gestao">
+              <h3>Cadastrar Atestado / Férias / Afastamento</h3>
+              <p class="subtexto mt-4">O período lançado reflete automaticamente na Folha de Ponto, na Escala e no Relatório do Comando.</p>
+
+              <div class="campo mt-12">
+                <label for="selAfGuarda">Guarda GCM</label>
+                <select id="selAfGuarda"></select>
+              </div>
+
+              <div class="campo mt-8">
+                <label for="selAfTipo">Tipo de Afastamento / Ocorrência</label>
+                <select id="selAfTipo">
+                  <option value="ATESTADO_MEDICO">Atestado Médico</option>
+                  <option value="FERIAS">Férias Regulamentares</option>
+                  <option value="LICENCA_MEDICA">Licença Médica / INSS</option>
+                  <option value="LICENCA_FAMILIA">Licença Paternidade / Maternidade</option>
+                  <option value="LICENCA_PREMIO">Licença Prêmio / Especial</option>
+                  <option value="LUTO_GALA">Luto (Nojo) / Casamento (Gala)</option>
+                  <option value="DISPENSA">Dispensa / Folga Autorizada</option>
+                  <option value="CURSO_MISSAO">Curso / Instrução / Missão Externa</option>
+                  <option value="FALTA">Não Compareceu (Falta Injustificada)</option>
+                </select>
+              </div>
+
+              <div class="grid-2 mt-8">
+                <div class="campo">
+                  <label for="inpAfDataIni">Data de Início</label>
+                  <input type="date" id="inpAfDataIni">
+                </div>
+                <div class="campo">
+                  <label for="inpAfDias">Quantos Dias Fora?</label>
+                  <input type="number" id="inpAfDias" min="1" max="365" value="1">
+                </div>
+              </div>
+
+              <div class="regra-box mt-8" id="boxPreviaDiasAf">—</div>
+
+              <div class="grid-2 mt-8">
+                <div class="campo">
+                  <label for="inpAfCid">CID / CRM / Médico (Opcional)</label>
+                  <input type="text" id="inpAfCid" placeholder="Ex.: CID J06 · CRM-GO 12345">
+                </div>
+                <div class="campo">
+                  <label for="inpAfProtocoloExt">Nº Protocolo / RH (Opcional)</label>
+                  <input type="text" id="inpAfProtocoloExt" placeholder="Opcional">
+                </div>
+              </div>
+
+              <div class="campo mt-8">
+                <label for="inpAfObs">Observação para o Comando / Escala</label>
+                <textarea id="inpAfObs" rows="2" placeholder="Ex.: Entregou atestado presencialmente na Base, cobertura pela reserva..."></textarea>
+              </div>
+
+              <!-- DIGITALIZAR ATESTADO MEDICO (CAMERA AO VIVO OU ANEXO ARQUIVO) -->
+              <div class="box-borda mt-12">
+                <div class="card-cab">
+                  <h4>Digitalizar / Anexar Atestado Médico</h4>
+                  <span id="statusScanAf" class="badge badge-neutro">Sem anexo</span>
+                </div>
+                <div class="doc-scan-box mt-8">
+                  <video id="vidScanAf" autoplay playsinline muted class="oculto"></video>
+                  <canvas id="cvsScanAf" class="oculto"></canvas>
+                  <img id="imgScanAfPrev" class="oculto" alt="Atestado digitalizado">
+                  <div id="infoPdfScanAf" class="oculto" style="text-align:center;font-size:12px;"></div>
+                  <div id="phScanAf" class="subtexto" style="text-align:center;padding:12px;">Use a câmera para digitalizar o papel do atestado ou anexe uma foto/PDF do aparelho.</div>
+                </div>
+                <div class="acoes-linha mt-8">
+                  <button type="button" class="btn btn-acao-destaque btn-sm" id="btnAbrirCamScanAf">Digitalizar Atestado (Câmera)</button>
+                  <button type="button" class="btn btn-primario btn-sm" id="btnCapturarScanAf" disabled>Capturar Documento</button>
+                  <button type="button" class="btn btn-sec btn-sm" id="btnAnexarArquivoAf">Anexar Foto / PDF</button>
+                  <button type="button" class="btn btn-sec btn-sm oculto" id="btnLimparScanAf">Remover</button>
+                  <input type="file" id="inpFileScanAf" accept="image/*,.pdf" class="oculto">
+                </div>
+              </div>
+
+              <button type="button" class="btn btn-primario btn-bloco mt-12" id="btnSalvarAfastamento">Salvar Atestado / Afastamento</button>
+            </div>
+
+            <div class="card">
+              <div class="card-cab">
+                <h3>Quadro de Atestados, Férias e Baixas</h3>
+                <span id="badgeQtdAfastamentos" class="badge badge-invertido">0 registros</span>
+              </div>
+
+              <div class="filtros-linha mt-8">
+                <div class="campo"><label for="fltAfBusca">Buscar Nº ou Nome</label><input type="text" id="fltAfBusca" placeholder="Ex.: 04 ou Gabrielle..."></div>
+                <div class="campo"><label for="fltAfTipo">Tipo</label>
+                  <select id="fltAfTipo">
+                    <option value="">Todos</option>
+                    <option value="ATESTADO_MEDICO">Atestado Médico</option>
+                    <option value="FERIAS">Férias</option>
+                    <option value="LICENCA_MEDICA">Licença Médica</option>
+                    <option value="FALTA">Falta / Não Compareceu</option>
+                  </select>
+                </div>
+                <div class="campo"><label for="fltAfVigencia">Vigência</label>
+                  <select id="fltAfVigencia">
+                    <option value="ATIVOS">Em andamento / Futuros</option>
+                    <option value="TODOS">Todos (Histórico)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="tabela-wrap mt-12">
+                <table class="tabela">
+                  <thead>
+                    <tr>
+                      <th>Anexo</th>
+                      <th>Guarda / Equipe</th>
+                      <th>Motivo</th>
+                      <th>Período / Dias Fora</th>
+                      <th>Retorno</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyAfastamentos"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- 3. CARTAO PROGRAMA COMPLETO E MAPA DOS SETORES        -->
+        <!-- ===================================================== -->
+        <section id="secCartao" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Cartão Programa Completo e Mapa dos Setores</h2>
+              <p class="subtexto">Ordem operacional detalhada: o que fazer em cada horário, pontos críticos, checklist de viatura, contatos de apoio e mapa do setor.</p>
+            </div>
+            <div class="acoes-linha">
+              <button type="button" class="btn btn-sec" id="btnCopiarWhatsApp">Copiar WhatsApp</button>
+              <button type="button" class="btn btn-primario" id="btnPdfCartaoCompleto">PDF Autenticado do Turno Completo</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="filtros-linha">
+              <div class="campo"><label for="inpCartaoData">Data do Serviço</label><input type="date" id="inpCartaoData"></div>
+              <div class="campo"><label for="selCartaoEquipe">Equipe 24x72</label>
+                <select id="selCartaoEquipe">
+                  <option value="ALFA">Equipe ALFA</option><option value="BRAVO">Equipe BRAVO</option>
+                  <option value="CHARLIE">Equipe CHARLIE</option><option value="DELTA">Equipe DELTA</option>
+                </select>
+              </div>
+              <div class="campo"><label for="selCartaoPosto">Setor / Viatura</label><select id="selCartaoPosto"></select></div>
+              <div class="campo campo-btn"><button type="button" class="btn btn-sec" id="btnPdfCartaoIndividual">PDF desta Viatura</button></div>
+            </div>
+          </div>
+
+          <!-- MAPA INTERATIVO DO SETOR -->
+          <div class="card mt-16">
+            <div class="card-cab">
+              <div>
+                <h3 id="tituloMapaSetor">Mapa do Setor — Valparaíso de Goiás</h3>
+                <p class="subtexto" id="subMapaSetor">Área demarcada do setor e pinos numerados dos Pontos Base (PB).</p>
+              </div>
+              <div class="acoes-linha">
+                <label class="check-linha"><input type="checkbox" id="chkMostrarTodosSetores"><span>Mostrar todos os setores</span></label>
+                <button type="button" class="btn btn-acao-destaque btn-sm so-gestao" id="btnModoMarcarPb">+ Marcar Ponto Base (PB) no Mapa</button>
+                <button type="button" class="btn btn-sec btn-sm" id="btnCentralizarSetor">Centralizar Setor</button>
+              </div>
+            </div>
+            <div id="avisoCliqueMapa" class="alerta-inline oculto mt-8">MODO MARCAÇÃO ATIVO: Clique em qualquer ponto do mapa de Valparaíso para adicionar um novo Ponto Base (PB) neste setor.</div>
+            <div id="mapaSetorCanvas" class="mapa-setor-box mt-12"></div>
+          </div>
+
+          <!-- EDITOR DETALHADO DO CARTAO PROGRAMA -->
+          <div class="card mt-16">
+            <div class="card-cab">
+              <h3 id="tituloEditorCartao">Ordem Operacional Detalhada do Setor</h3>
+              <span id="badgeAreaCartao" class="badge badge-invertido">—</span>
+            </div>
+
+            <div class="grid-4 mt-12">
+              <div class="campo"><label for="inpCpSetor">Setor</label><input type="text" id="inpCpSetor"></div>
+              <div class="campo"><label for="inpCpPrefixo">Prefixo / Viatura</label><input type="text" id="inpCpPrefixo"></div>
+              <div class="campo"><label for="inpCpPlaca">Placa / Modelo Viatura</label><input type="text" id="inpCpPlaca" placeholder="Ex.: ABC-1D23 / Duster"></div>
+              <div class="campo"><label for="inpCpRadio">Canal / Frequência Rádio</label><input type="text" id="inpCpRadio" placeholder="Ex.: Canal 01 — CCO 153"></div>
+            </div>
+
+            <div class="grid-4 mt-8">
+              <div class="campo"><label for="inpCpRespSetor">Responsável pelo Setor</label><input type="text" id="inpCpRespSetor"></div>
+              <div class="campo"><label for="inpCpBairros">Bairros e Vias Principais</label><input type="text" id="inpCpBairros"></div>
+              <div class="campo"><label for="inpCpKmIni">KM Inicial (Assunção)</label><input type="text" id="inpCpKmIni" placeholder="Ex.: 45.210 km"></div>
+              <div class="campo"><label for="inpCpKmFim">KM Final (Passagem)</label><input type="text" id="inpCpKmFim" placeholder="Preencher ao encerrar"></div>
+            </div>
+
+            <div class="box-borda mt-12">
+              <div class="card-cab">
+                <h4>Guarnição Escalada (01 Comandante, 02 Motorista, 03 Patrulheiro)</h4>
+                <button type="button" class="btn btn-sec btn-sm so-gestao" id="btnPuxarGuarnicaoEscala">Sincronizar Escala</button>
+              </div>
+              <div class="grid-3 mt-8">
+                <div class="campo"><label for="inpCpG01">01 — Comandante</label><input type="text" id="inpCpG01"></div>
+                <div class="campo"><label for="inpCpG02">02 — Motorista</label><input type="text" id="inpCpG02"></div>
+                <div class="campo"><label for="inpCpG03">03 — Patrulheiro</label><input type="text" id="inpCpG03"></div>
+              </div>
+            </div>
+
+            <div class="box-borda mt-12">
+              <h4>Checklist Obrigatório de Saída da Guarnição</h4>
+              <div class="checklist-grid mt-8" id="wrapChecklistCp">
+                <label class="check-linha"><input type="checkbox" class="cp-chk" value="Vistoria de Viatura (Combustível, Pneus, Óleo)"><span>Vistoria de Viatura (Combustível/Pneus)</span></label>
+                <label class="check-linha"><input type="checkbox" class="cp-chk" value="Giroflex, Sirene e Faróis testados"><span>Giroflex, Sirene e Faróis</span></label>
+                <label class="check-linha"><input type="checkbox" class="cp-chk" value="Rádio HT / Móvel em escuta com CCO 153"><span>Rádio HT / Móvel testado</span></label>
+                <label class="check-linha"><input type="checkbox" class="cp-chk" value="Coletes Balísticos e EPI completos"><span>Coletes Balísticos e EPI</span></label>
+                <label class="check-linha"><input type="checkbox" class="cp-chk" value="Cones, Lanterna e Fita de Isolamento"><span>Cones, Lanterna e Isolamento</span></label>
+                <label class="check-linha"><input type="checkbox" class="cp-chk" value="Registro de Entrada na Folha de Ponto"><span>Entrada na Folha de Ponto</span></label>
+              </div>
+            </div>
+
+            <div class="grid-2 mt-12">
+              <div class="campo"><label for="inpCpMissao">Objetivo do Turno e Diretriz Operacional</label><textarea id="inpCpMissao" rows="3"></textarea></div>
+              <div class="campo"><label for="inpCpAreasSensiveis">Pontos Críticos e Áreas Sensíveis do Setor (Escolas, UBSs, Praças, Comércio)</label><textarea id="inpCpAreasSensiveis" rows="3"></textarea></div>
+            </div>
+
+            <div class="mt-16">
+              <div class="card-cab">
+                <div>
+                  <h4>Roteiro Detalhado de Pontos Base — Onde Ficar e Como Executar na Prática</h4>
+                  <p class="subtexto">Cada PB aparece numerado no mapa acima e no croqui do PDF sem cortes.</p>
+                </div>
+                <button type="button" class="btn btn-acao-destaque btn-sm so-gestao" id="btnAddLinhaPb">+ Adicionar Ponto Base (PB)</button>
+              </div>
+              <div class="tabela-wrap mt-8">
+                <table class="tabela">
+                  <thead>
+                    <tr>
+                      <th style="width:45px;">PB</th>
+                      <th style="width:120px;">Horário</th>
+                      <th style="width:205px;">Onde Ficar (Local e Referência)</th>
+                      <th>Como Executar na Prática (Passo a Passo Detalhado)</th>
+                      <th style="width:130px;">GPS (Lat, Lon)</th>
+                      <th style="width:55px;" class="so-gestao">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyPontosBase"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="grid-2 mt-12">
+              <div class="campo"><label for="inpCpProcedimentos">Procedimentos em Caso de Ocorrência e Telefones de Apoio</label><textarea id="inpCpProcedimentos" rows="3"></textarea></div>
+              <div class="campo"><label for="inpCpObs">Conduta e Recomendações do Comando</label><textarea id="inpCpObs" rows="3"></textarea></div>
+            </div>
+
+            <div class="acoes-linha mt-16 so-gestao">
+              <button type="button" class="btn btn-primario" id="btnSalvarCartaoDia">Salvar Cartão deste Dia</button>
+              <button type="button" class="btn btn-sec" id="btnSalvarModeloSetor">Salvar como Padrão deste Setor</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- 4. BANCO DE HORAS E HORAS EXTRAS (NOVO!)              -->
+        <!-- ===================================================== -->
+        <section id="secBancoHoras" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Banco de Horas e Horas Extras</h2>
+              <p class="subtexto">Apuração automática pela Folha de Ponto + lançamentos de horas extras (50% e 100%), eventos e compensações em folga.</p>
+            </div>
+            <div class="acoes-linha">
+              <button type="button" class="btn btn-sec so-gestao" id="btnApurarBancoPeloPonto">Calcular Extras pela Folha de Ponto</button>
+              <button type="button" class="btn btn-primario" id="btnPdfBancoHoras">PDF Autenticado Banco de Horas</button>
+            </div>
+          </div>
+
+          <div class="subtabs">
+            <button type="button" class="subtab ativo" data-sub="subBhSaldo">Saldo do Efetivo</button>
+            <button type="button" class="subtab" data-sub="subBhLancamentos">Lançamentos e Extrato Detalhado</button>
+            <button type="button" class="subtab so-gestao" data-sub="subBhRegras">Parâmetros de Cálculo</button>
+          </div>
+
+          <!-- 4.1 SALDO GERAL -->
+          <div id="subBhSaldo" class="subpainel ativo">
+            <div class="card">
+              <div class="filtros-linha">
+                <div class="campo"><label for="fltBhMes">Competência (Mês ou Todos)</label><input type="month" id="fltBhMes"></div>
+                <div class="campo"><label for="fltBhBusca">Buscar Nº ou Nome</label><input type="text" id="fltBhBusca" placeholder="Ex.: 03 ou nome..."></div>
+                <div class="campo"><label for="fltBhEquipe">Equipe</label>
+                  <select id="fltBhEquipe">
+                    <option value="">Todas</option>
+                    <option value="ALFA">ALFA</option><option value="BRAVO">BRAVO</option>
+                    <option value="CHARLIE">CHARLIE</option><option value="DELTA">DELTA</option>
+                    <option value="ADM">Administrativo</option><option value="12X36">12x36</option>
+                  </select>
+                </div>
+                <div class="campo campo-btn"><button type="button" class="btn btn-sec" id="btnBhLimparMes">Ver Acumulado Geral</button></div>
+              </div>
+
+              <div class="tabela-wrap mt-12">
+                <table class="tabela">
+                  <thead>
+                    <tr>
+                      <th>Nº</th><th>Guarda GCM</th><th>Equipe</th>
+                      <th>Horas Ponto (Mês)</th><th>Créditos / Extras (+)</th><th>Débitos / Folgas (-)</th>
+                      <th>Saldo Atual</th><th>Valor Extra Est.</th><th>Extrato</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyBhSaldo"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4.2 LANCAMENTOS E EXTRATO -->
+          <div id="subBhLancamentos" class="subpainel">
+            <div class="grid-2-assimetrico">
+              <div class="card so-gestao">
+                <h3>Lançar Hora Extra / Compensação</h3>
+                <div class="campo mt-12"><label for="selBhAgente">Guarda GCM</label><select id="selBhAgente"></select></div>
+                <div class="grid-2 mt-8">
+                  <div class="campo"><label for="inpBhData">Data</label><input type="date" id="inpBhData"></div>
+                  <div class="campo"><label for="selBhTipo">Natureza</label>
+                    <select id="selBhTipo">
+                      <option value="EXTRA_50">Hora Extra 50% (Dia Útil / +1.5x)</option>
+                      <option value="EXTRA_100">Hora Extra 100% (Dom / Feriado / +2.0x)</option>
+                      <option value="CREDITO_SIMPLES">Crédito Banco de Horas (+1.0x)</option>
+                      <option value="EVENTO_EXTRA">Convocação em Evento / Operação (+)</option>
+                      <option value="PRORROGACAO">Prorrogação de Ocorrência (+)</option>
+                      <option value="COMPENSACAO">Folga Compensatória Gozada (-)</option>
+                      <option value="DEBITO_ATRASO">Débito / Saída Antecipada (-)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid-3 mt-8">
+                  <div class="campo"><label for="inpBhInicio">Hora Início</label><input type="time" id="inpBhInicio"></div>
+                  <div class="campo"><label for="inpBhFim">Hora Fim</label><input type="time" id="inpBhFim"></div>
+                  <div class="campo"><label for="inpBhHoras">Total (Horas)</label><input type="number" step="0.25" min="0.25" max="72" id="inpBhHoras" placeholder="Ex.: 4.5"></div>
+                </div>
+                <div class="campo mt-8"><label for="inpBhMotivo">Justificativa / Ocorrência</label><input type="text" id="inpBhMotivo" placeholder="Ex.: Apoio ocorrência flagrante / Evento municipal"></div>
+                <button type="button" class="btn btn-primario btn-bloco mt-12" id="btnSalvarMovBh">Registrar no Banco de Horas</button>
+              </div>
+
+              <div class="card">
+                <div class="card-cab">
+                  <h3>Movimentações Registradas</h3>
+                  <span id="badgeQtdMovBh" class="badge badge-neutro">0</span>
+                </div>
+                <div class="tabela-wrap mt-12">
+                  <table class="tabela">
+                    <thead><tr><th>Data</th><th>Guarda</th><th>Natureza</th><th>Duração</th><th>Computado</th><th>Motivo</th><th class="so-admin">Ação</th></tr></thead>
+                    <tbody id="tbodyBhMovs"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4.3 PARAMETROS DE CALCULO (GESTAO) -->
+          <div id="subBhRegras" class="subpainel">
+            <div class="card" style="max-width:640px;">
+              <h3>Parâmetros de Cálculo de Banco de Horas e Extras</h3>
+              <p class="subtexto mt-4">Usados para apurar automaticamente excedentes pela Folha de Ponto e estimar valores financeiros (opcional).</p>
+              <div class="grid-2 mt-12">
+                <div class="campo"><label for="inpBhHoraIni24">Início Previsto Turno 24x72</label><input type="time" id="inpBhHoraIni24" value="07:00"></div>
+                <div class="campo"><label for="inpBhHoraIniAdm">Início Previsto Administrativo</label><input type="time" id="inpBhHoraIniAdm" value="08:00"></div>
+              </div>
+              <div class="grid-2 mt-8">
+                <div class="campo"><label for="inpBhAntecedencia">Antecedência Liberada (min antes — ex.: 30 = 06:30)</label><input type="number" id="inpBhAntecedencia" value="30" min="0" max="120"></div>
+                <div class="campo"><label for="inpBhTolerancia">Tolerância de Atraso (min depois — ex.: 10 = 07:10)</label><input type="number" id="inpBhTolerancia" value="10" min="0" max="60"></div>
+              </div>
+              <div class="grid-2 mt-8">
+                <div class="campo"><label for="inpBhCarga24">Carga Padrão Turno 24x72 (horas)</label><input type="number" id="inpBhCarga24" value="24" min="1" max="48"></div>
+                <div class="campo"><label for="inpBhCargaAdm">Carga Padrão Administrativo (horas/dia)</label><input type="number" id="inpBhCargaAdm" value="8" min="1" max="16"></div>
+              </div>
+              <div class="grid-3 mt-8">
+                <div class="campo"><label for="inpBhValorHora">Valor Base da Hora (R$ — Opcional)</label><input type="number" step="0.01" min="0" id="inpBhValorHora" value="0"></div>
+                <div class="campo"><label for="inpBhMult50">Fator Extra 50%</label><input type="number" step="0.1" id="inpBhMult50" value="1.5"></div>
+                <div class="campo"><label for="inpBhMult100">Fator Extra 100%</label><input type="number" step="0.1" id="inpBhMult100" value="2.0"></div>
+              </div>
+              <button type="button" class="btn btn-primario mt-12" id="btnSalvarRegrasBh">Salvar Parâmetros</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- 5. EVENTOS E OPERACOES EXTRAS                         -->
+        <!-- ===================================================== -->
+        <section id="secEventos" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Eventos e Operações Extraordinárias</h2>
+              <p class="subtexto">Reforços eventuais (1, 2 ou mais viaturas extras) sem alterar a escala fixa 24x72.</p>
+            </div>
+            <button type="button" class="btn btn-primario so-gestao" id="btnNovoEvento">+ Novo Evento</button>
+          </div>
+          <div class="grid-2-assimetrico">
+            <div class="card">
+              <div class="card-cab"><h3>Eventos</h3><span id="badgeQtdEventos" class="badge badge-neutro">0</span></div>
+              <div id="listaEventosSidebar" class="lista-compacta mt-12"></div>
+            </div>
+            <div class="card">
+              <div id="vazioEvento" class="subtexto" style="padding:24px;text-align:center;">Selecione um evento na lista à esquerda.</div>
+              <div id="conteudoEditorEvento" class="oculto">
+                <div class="card-cab">
+                  <h3 id="tituloEditorEvento">Evento</h3>
+                  <div class="acoes-linha">
+                    <button type="button" class="btn btn-sec btn-sm" id="btnWhatsAppEvento">WhatsApp</button>
+                    <button type="button" class="btn btn-primario btn-sm" id="btnPdfEvento">PDF Autenticado</button>
+                    <button type="button" class="btn btn-sec btn-sm so-gestao" id="btnExcluirEvento">Excluir</button>
+                  </div>
+                </div>
+                <div class="grid-2 mt-12">
+                  <div class="campo"><label for="inpEvNome">Nome do Evento</label><input type="text" id="inpEvNome"></div>
+                  <div class="campo"><label for="inpEvLocal">Local</label><input type="text" id="inpEvLocal"></div>
+                </div>
+                <div class="grid-4 mt-8">
+                  <div class="campo"><label for="inpEvData">Data</label><input type="date" id="inpEvData"></div>
+                  <div class="campo"><label for="inpEvInicio">Início</label><input type="time" id="inpEvInicio"></div>
+                  <div class="campo"><label for="inpEvFim">Término</label><input type="time" id="inpEvFim"></div>
+                  <div class="campo"><label for="selEvRegime">Modalidade</label>
+                    <select id="selEvRegime">
+                      <option value="HORA_EXTRA">Hora Extra</option>
+                      <option value="BANCO_HORAS">Banco de Horas</option>
+                      <option value="REMANEJAMENTO">Remanejamento</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid-2 mt-8">
+                  <div class="campo"><label for="inpEvCoord">Coordenador</label><input type="text" id="inpEvCoord"></div>
+                  <div class="campo"><label for="inpEvMissao">Missão</label><input type="text" id="inpEvMissao"></div>
+                </div>
+                <div class="regra-box mt-12" id="boxDicaFolgaEvento"></div>
+                <div class="card-cab mt-16"><h4>Viaturas Extras</h4><button type="button" class="btn btn-acao-destaque btn-sm so-gestao" id="btnAddVtrEvento">+ Adicionar Viatura Extra</button></div>
+                <div id="gridViaturasEvento" class="lista-editavel mt-12"></div>
+                <div class="campo mt-12"><label for="inpEvObs">Observações</label><textarea id="inpEvObs" rows="2"></textarea></div>
+                <div class="mt-16 so-gestao"><button type="button" class="btn btn-primario" id="btnSalvarEvento">Salvar Evento</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- 6. TELA DEDICADA DA EQUIPE (ALFA/BRAVO/CHARLIE/DELTA) -->
+        <!-- ===================================================== -->
+        <section id="secEquipeDetalhe" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2 id="tituloTelaEquipe">Equipe ALFA — Integrantes e Guarnições</h2>
+              <p class="subtexto" id="subTelaEquipe">—</p>
+            </div>
+            <div class="acoes-linha">
+              <button type="button" class="btn btn-sec btn-sm" data-ver-equipe="ALFA">ALFA</button>
+              <button type="button" class="btn btn-sec btn-sm" data-ver-equipe="BRAVO">BRAVO</button>
+              <button type="button" class="btn btn-sec btn-sm" data-ver-equipe="CHARLIE">CHARLIE</button>
+              <button type="button" class="btn btn-sec btn-sm" data-ver-equipe="DELTA">DELTA</button>
+              <button type="button" class="btn btn-sec btn-sm" id="btnEqVerCartao">Ver Cartão Programa</button>
+              <button type="button" class="btn btn-primario btn-sm" id="btnEqPdfAutenticado">PDF Autenticado da Equipe</button>
+            </div>
+          </div>
+
+          <div id="faixaInfoEquipe" class="faixa-plantao"></div>
+
+          <div class="card mt-16">
+            <h3>Guarnições nas Viaturas (Setor 01 ao Setor 04)</h3>
+            <div id="gridVtrsEquipeDetalhe" class="grid-2 mt-12"></div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="card-cab">
+              <h3 id="tituloListaIntegrantesEq">Todos os Integrantes desta Equipe</h3>
+              <span id="badgeQtdIntegrantesEq" class="badge badge-invertido">0 guardas</span>
+            </div>
+            <div class="tabela-wrap mt-12">
+              <table class="tabela">
+                <thead>
+                  <tr><th>Nº</th><th>Nome Completo</th><th>Nome de Guerra</th><th>Viatura / Setor</th><th>Função</th><th class="so-gestao">Saldo Banco de Horas</th><th>Situação</th></tr>
+                </thead>
+                <tbody id="tbodyIntegrantesEquipe"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- 7. VALIDAR AUTENTICIDADE E CONFERENCIA DE IDENTIDADE  -->
+        <!-- ===================================================== -->
+        <section id="secAutenticacao" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Autenticação Verídica e Conferência de Identidade</h2>
+              <p class="subtexto">Valide códigos SHA-256 de documentos/pontos e faça a conferência fotográfica pós-turno (Foto Oficial × Entrada × Saída) sem atrasar a batida do guarda.</p>
+            </div>
+            <div class="acoes-linha">
+              <button type="button" class="btn btn-sec so-gestao" id="btnPdfAuditoriaIdentidade">PDF Conferência de Identidade</button>
+              <button type="button" class="btn btn-primario" id="btnAuditarCadeiaPontos">Auditar Integridade SHA-256</button>
+            </div>
+          </div>
+
+          <div class="subtabs">
+            <button type="button" class="subtab ativo" data-sub="subAutCodigos">Validar PDF / Protocolo e Cadeia SHA-256</button>
+            <button type="button" class="subtab so-gestao" data-sub="subAutIdentidade">Conferência de Identidade Pós-Turno (Admin / Escalante)</button>
+          </div>
+
+          <div id="subAutCodigos" class="subpainel ativo">
+            <div class="grid-2">
+              <div class="card">
+                <h3>Verificar Código de PDF ou Protocolo de Ponto</h3>
+                <p class="subtexto mt-4">Digite o código impresso no rodapé do PDF (ex.: <code>GCM-VALP-...</code>) ou no Comprovante de Ponto (ex.: <code>PT-...</code>).</p>
+                <div class="filtros-linha mt-12">
+                  <div class="campo"><label for="inpCodigoValidar">Código de Autenticação ou Protocolo</label><input type="text" id="inpCodigoValidar" placeholder="Ex.: GCM-VALP-20261127-A1B2C3D4 ou PT-..."></div>
+                  <div class="campo campo-btn"><button type="button" class="btn btn-primario" id="btnExecutarValidacao">Verificar Agora</button></div>
+                </div>
+                <div id="resultadoValidacao" class="mt-12 oculto"></div>
+              </div>
+
+              <div class="card">
+                <h3>Integridade da Cadeia Criptográfica de Ponto</h3>
+                <p class="subtexto mt-4">Cada batida de ponto carrega o hash SHA-256 da batida anterior e da foto capturada. Qualquer adulteração manual quebra a cadeia imediatamente.</p>
+                <div id="resultadoAuditoriaCadeia" class="mt-12">
+                  <div class="regra-box">Clique em <strong>Auditar Integridade SHA-256</strong> para recalcular todos os hashes agora.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card mt-16">
+              <div class="card-cab">
+                <h3>Livro Oficial de Documentos PDF Autenticados</h3>
+                <span id="badgeQtdDocsAut" class="badge badge-neutro">0 documentos</span>
+              </div>
+              <div class="tabela-wrap mt-12">
+                <table class="tabela">
+                  <thead><tr><th>Código Autenticador</th><th>Documento</th><th>Data e Hora Exata</th><th>Emitido Por</th><th>Hash SHA-256</th></tr></thead>
+                  <tbody id="tbodyDocsAutenticados"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card mt-16 so-gestao">
+              <div class="card-cab">
+                <h3>Bloqueios Antifraude na Batida de Ponto (VPN, Fake GPS e Relógio Adulterado)</h3>
+                <span id="badgeQtdBloqueiosPonto" class="badge badge-neutro">0 bloqueios</span>
+              </div>
+              <p class="subtexto mt-4">Registro automático de tentativas bloqueadas pelo sistema por uso de VPN, proxy, localização simulada (Fake GPS) ou relógio adulterado.</p>
+              <div class="tabela-wrap mt-12">
+                <table class="tabela">
+                  <thead><tr><th>Data / Hora</th><th>Guarda</th><th>Motivo do Bloqueio</th><th>Detalhes Técnicos</th></tr></thead>
+                  <tbody id="tbodyBloqueiosPonto"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- CONFERENCIA POS-TURNO DE IDENTIDADE (FOTO OFICIAL x ENTRADA x SAIDA) -->
+          <div id="subAutIdentidade" class="subpainel">
+            <div class="card">
+              <div class="filtros-linha">
+                <div class="campo"><label for="fltIdMes">Mês da Conferência</label><input type="month" id="fltIdMes"></div>
+                <div class="campo"><label for="fltIdBusca">Buscar Nº ou Nome</label><input type="text" id="fltIdBusca" placeholder="Ex.: 03 ou nome..."></div>
+                <div class="campo"><label for="fltIdStatus">Parecer da Conferência</label>
+                  <select id="fltIdStatus">
+                    <option value="">Todos os Turnos</option>
+                    <option value="AGUARDANDO">Aguardando Conferência</option>
+                    <option value="CONFIRMADA">Identidade Confirmada</option>
+                    <option value="SUSPEITA">Suspeita / Divergência</option>
+                  </select>
+                </div>
+                <div class="campo campo-btn"><button type="button" class="btn btn-primario" id="btnPdfAuditoriaIdentidade2">Gerar PDF Conferência de Identidade</button></div>
+              </div>
+              <div class="regra-box mt-12">
+                <strong>Conferência Pós-Turno (sem atrasar o guarda na rua):</strong> Compare a <strong>Foto Oficial de Cadastro</strong> com a <strong>Foto da Entrada</strong> e a <strong>Foto da Saída</strong>. O sistema também sinaliza automaticamente fotos escuras/tampadas ou com divergência visual.
+              </div>
+              <div class="tabela-wrap mt-12">
+                <table class="tabela">
+                  <thead>
+                    <tr>
+                      <th>Data / Guarda</th>
+                      <th>Comparação Visual (Oficial × Entrada × Saída)</th>
+                      <th>Análise Automática</th>
+                      <th>Parecer Gestão</th>
+                      <th>Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyAuditoriaIdentidade"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- 7B. CONFIGURACOES DO USUARIO (PERFIL, EMAIL E SENHA)  -->
+        <!-- ===================================================== -->
+        <section id="secUsuario" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Configurações do Usuário</h2>
+              <p class="subtexto">Consulte seus dados fixos de identificação, atualize sua foto ou e-mail e altere a sua senha com segurança.</p>
+            </div>
+            <div class="acoes-linha">
+              <button type="button" class="btn btn-acao-destaque" id="btnUsrTirarFoto">Tirar / Atualizar Minha Foto</button>
+              <button type="button" class="btn btn-sec" id="btnUsrAbrirMinhaFolha">Ver Minha Folha (PDF)</button>
+            </div>
+          </div>
+
+          <div id="avisoTrocaSenhaObrigatoria" class="alerta-inline erro oculto" style="margin-bottom:14px;">
+            <strong>ATENÇÃO:</strong> Sua senha foi redefinida pelo Administrador com uma senha temporária. Cadastre abaixo sua nova senha pessoal agora.
+          </div>
+
+          <div class="grid-2">
+            <!-- DADOS DO GUARDA / USUARIO -->
+            <div class="card">
+              <div class="card-cab">
+                <h3>Identificação do Guarda e E-mail</h3>
+                <span id="badgeUsrPerfil" class="badge badge-invertido">—</span>
+              </div>
+
+              <div class="perfil-ponto-card mt-12">
+                <div class="foto-usuario-grande" id="boxFotoUsuarioPerfil">Sem foto cadastrada</div>
+                <div class="perfil-ponto-info">
+                  <strong id="lblUsrNomeDestaque" style="font-size:15.5px;">—</strong>
+                  <div class="subtexto" id="lblUsrEquipeSetor">—</div>
+                  <div class="subtexto" id="lblUsrLoginInfo">—</div>
+                  <div class="acoes-linha mt-8">
+                    <button type="button" class="btn btn-acao-destaque btn-sm" id="btnUsrFotoCard">Atualizar Foto</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid-2 mt-12">
+                <div class="campo">
+                  <label for="inpUsrNomeFixo">Nome Completo (Fixo — Conferido no Rol Oficial)</label>
+                  <input type="text" id="inpUsrNomeFixo" class="campo-fixo-readonly" readonly>
+                </div>
+                <div class="campo">
+                  <label for="inpUsrMatriculaFixa">Matrícula (Fixa — Não editável pelo usuário)</label>
+                  <input type="text" id="inpUsrMatriculaFixa" class="campo-fixo-readonly" readonly>
+                </div>
+              </div>
+
+              <div class="grid-2 mt-8">
+                <div class="campo">
+                  <label for="inpUsrLoginFixo">Login de Acesso (Fixo)</label>
+                  <input type="text" id="inpUsrLoginFixo" class="campo-fixo-readonly" readonly>
+                </div>
+                <div class="campo">
+                  <label for="inpUsrEquipeFixa">Equipe / Vínculo</label>
+                  <input type="text" id="inpUsrEquipeFixa" class="campo-fixo-readonly" readonly>
+                </div>
+              </div>
+
+              <div class="box-borda mt-12">
+                <h4>E-mail de Contato (Editável)</h4>
+                <p class="subtexto mt-4">Informe o e-mail institucional da GCM/Prefeitura caso já possua; se ainda não tiver, use seu e-mail pessoal (Gmail, Outlook ou outro).</p>
+                <div class="grid-2 mt-8">
+                  <div class="campo">
+                    <label for="selUsrTipoEmail">Tipo de E-mail</label>
+                    <select id="selUsrTipoEmail">
+                      <option value="INSTITUCIONAL">E-mail Institucional (GCM / Prefeitura)</option>
+                      <option value="PESSOAL">E-mail Pessoal (Gmail / Outro)</option>
+                    </select>
+                  </div>
+                  <div class="campo">
+                    <label for="inpUsrEmail">Endereço de E-mail</label>
+                    <input type="email" id="inpUsrEmail" placeholder="Ex.: seu.nome@gmail.com">
+                  </div>
+                </div>
+                <div class="mt-12">
+                  <button type="button" class="btn btn-primario btn-bloco" id="btnSalvarEmailUsuario">Salvar E-mail</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ALTERAR A MINHA SENHA -->
+            <div class="card" id="cardAlterarMinhaSenha">
+              <h3>Alterar a Minha Senha</h3>
+              <p class="subtexto mt-4">Crie uma senha que você consiga memorizar facilmente (pode usar letras, números, símbolos ou uma frase curta — mínimo de 6 caracteres, sem limite de apenas números).</p>
+
+              <div class="campo mt-12">
+                <label for="inpUsrSenhaAtual">Senha Atual</label>
+                <div class="senha-input-wrap">
+                  <input type="password" id="inpUsrSenhaAtual" autocomplete="current-password" placeholder="Digite sua senha atual">
+                  <button type="button" class="btn btn-sec btn-sm" data-toggle-pass="inpUsrSenhaAtual">Ver</button>
+                </div>
+              </div>
+
+              <div class="campo mt-8">
+                <label for="inpUsrNovaSenha">Nova Senha</label>
+                <div class="senha-input-wrap">
+                  <input type="password" id="inpUsrNovaSenha" autocomplete="new-password" minlength="6" placeholder="Digite a nova senha (mín. 6 caracteres)">
+                  <button type="button" class="btn btn-sec btn-sm" data-toggle-pass="inpUsrNovaSenha">Ver</button>
+                </div>
+                <div class="forca-senha-wrap">
+                  <div class="forca-senha-barra"><div id="barraForcaSenha" class="forca-senha-fill"></div></div>
+                  <span id="lblForcaSenha" class="subtexto">—</span>
+                </div>
+              </div>
+
+              <div class="campo mt-8">
+                <label for="inpUsrConfirmaSenha">Confirmar Nova Senha</label>
+                <div class="senha-input-wrap">
+                  <input type="password" id="inpUsrConfirmaSenha" autocomplete="new-password" minlength="6" placeholder="Repita a nova senha">
+                  <button type="button" class="btn btn-sec btn-sm" data-toggle-pass="inpUsrConfirmaSenha">Ver</button>
+                </div>
+              </div>
+
+              <div id="msgUsrSenha" class="alerta-inline oculto mt-8"></div>
+
+              <button type="button" class="btn btn-primario btn-bloco mt-12" id="btnSalvarNovaSenhaUsuario">Alterar a Minha Senha</button>
+
+              <div class="regra-box mt-16">
+                <strong>Privacidade e Segurança:</strong> Sua senha é gravada com criptografia irreversível (SHA-256). <strong>Nem o Administrador consegue ver sua senha.</strong> Caso você esqueça a senha, o Administrador pode apenas gerar uma senha temporária para você voltar a acessar e cadastrar uma nova.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- 8. EFETIVO DA GUARDA (GESTAO: ADMIN E ESCALANTE)      -->
+        <!-- ===================================================== -->
+        <section id="secEfetivo" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Efetivo da Guarda Civil Municipal</h2>
+              <p class="subtexto">Todos os 64 guardas com Nº Provisório (01 a 64 — editável quando sair a matrícula oficial) e alocação por equipe.</p>
+            </div>
+            <div class="acoes-linha so-gestao">
+              <button type="button" class="btn btn-sec" id="btnAbrirImportar64">Importar Nomes</button>
+              <button type="button" class="btn btn-primario" id="btnNovoAgente">+ Novo Guarda</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="filtros-linha">
+              <div class="campo"><label for="fltEfBusca">Buscar Nº ou Nome</label><input type="text" id="fltEfBusca" placeholder="Ex.: 03 ou Anderson..."></div>
+              <div class="campo"><label for="fltEfEquipe">Equipe</label>
+                <select id="fltEfEquipe">
+                  <option value="">Todas</option>
+                  <option value="ALFA">ALFA</option><option value="BRAVO">BRAVO</option>
+                  <option value="CHARLIE">CHARLIE</option><option value="DELTA">DELTA</option>
+                  <option value="ADM">Administrativo</option><option value="12X36">12x36</option>
+                </select>
+              </div>
+              <div class="campo"><label for="fltEfArea">Especialidade</label>
+                <select id="fltEfArea">
+                  <option value="">Todas</option>
+                  <option value="PATRULHAMENTO">Patrulhamento (Viaturas)</option>
+                  <option value="COMANDO">Administrativo</option>
+                </select>
+              </div>
+              <div class="campo campo-btn so-gestao"><button type="button" class="btn btn-sec" id="btnDistribuir64">Rebalancear 4 Equipes</button></div>
+            </div>
+            <div class="tabela-wrap mt-12">
+              <table class="tabela">
+                <thead><tr><th>Nº / Matrícula</th><th>Nome Completo</th><th>Nome de Guerra</th><th>Equipe</th><th>Especialidade</th><th>Função</th><th>Situação</th><th class="so-gestao">Ações</th></tr></thead>
+                <tbody id="tbodyEfetivo"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ===================================================== -->
+        <!-- 8B. AUDITORIA PERIODICA DE 30 DIAS (EXCLUSIVO ADMIN)  -->
+        <!-- ===================================================== -->
+        <section id="secAuditoria30" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Auditoria Operacional de 30 Dias (Exclusivo Administrador)</h2>
+              <p class="subtexto">Diagnóstico automático completo dos últimos 30 dias: faltas, atrasos, pontos fora de Valparaíso, causas do Banco de Horas (acordo vs erro de batida) e sugestões.</p>
+            </div>
+            <div class="acoes-linha">
+              <button type="button" class="btn btn-acao-destaque" id="btnExportarCsvAud30">Exportar Base (CSV)</button>
+              <button type="button" class="btn btn-sec" id="btnConcluirCicloAud30">Concluir e Arquivar Auditoria (Novo Ciclo 30d)</button>
+              <button type="button" class="btn btn-primario" id="btnPdfAuditoria30">Baixar PDF Autenticado da Auditoria</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="filtros-linha">
+              <div class="campo">
+                <label for="inpAud30Ini">Data Inicial</label>
+                <input type="date" id="inpAud30Ini">
+              </div>
+              <div class="campo">
+                <label for="inpAud30Fim">Data Final</label>
+                <input type="date" id="inpAud30Fim">
+              </div>
+              <div class="campo">
+                <label for="inpAud30Tol">Tolerância de Atraso (min)</label>
+                <input type="number" id="inpAud30Tol" min="0" max="60" value="10">
+              </div>
+              <div class="campo campo-btn">
+                <button type="button" class="btn btn-primario" id="btnRodarAuditoria30">Atualizar Diagnóstico</button>
+              </div>
+            </div>
+
+            <div class="faixa-kpis mt-16" id="kpisAuditoria30"></div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="card-cab">
+              <h3>Sugestões e Alertas Automáticos da Auditoria</h3>
+              <span id="badgeStatusCicloAud30" class="badge badge-invertido">—</span>
+            </div>
+            <div id="listaSugestoesAud30" class="lista-compacta mt-12"></div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="card-cab">
+              <h3>1. Auditoria de Banco de Horas (+ Horas e - Horas: Acordo × Erro / Esquecimento)</h3>
+              <span id="badgeQtdAudBh" class="badge badge-neutro">0</span>
+            </div>
+            <p class="subtexto mt-4">Separa horas acumuladas por <strong>Acordo / Gestão</strong> (extras, eventos, prorrogações) de possíveis <strong>Erros / Esquecimentos de Batida</strong> (esqueceu saída, saída sem entrada ou turno aberto).</p>
+            <div class="tabela-wrap mt-12">
+              <table class="tabela">
+                <thead>
+                  <tr>
+                    <th>Nº / Guarda</th>
+                    <th>Equipe</th>
+                    <th>Horas + (Acordo)</th>
+                    <th>Horas - (Débitos/Folgas)</th>
+                    <th>Saldo Atual</th>
+                    <th>Erros / Esquecimentos Detectados</th>
+                    <th>Diagnóstico</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyAud30Banco"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="card-cab">
+              <h3>2. Faltas, Atrasos e Atestados / Afastamentos no Período</h3>
+              <span id="badgeQtdAudOcorr" class="badge badge-neutro">0</span>
+            </div>
+            <div class="tabela-wrap mt-12">
+              <table class="tabela">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Nº / Guarda</th>
+                    <th>Equipe</th>
+                    <th>Ocorrência</th>
+                    <th>Detalhe (Previsto × Real / Dias Fora)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyAud30FaltasAtrasos"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="card-cab">
+              <h3>3. Pontos Batidos Fora da Região de Valparaíso de Goiás (Motivos para o Comando)</h3>
+              <span id="badgeQtdAudFora" class="badge badge-neutro">0</span>
+            </div>
+            <div class="tabela-wrap mt-12">
+              <table class="tabela">
+                <thead>
+                  <tr>
+                    <th>Data / Hora</th>
+                    <th>Nº / Guarda</th>
+                    <th>Local Detectado</th>
+                    <th>Motivo Informado ao Comando</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyAud30ForaValp"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="card-cab">
+              <h3>Histórico de Auditorias de 30 Dias Arquivadas</h3>
+              <span id="badgeQtdAudHist" class="badge badge-neutro">0</span>
+            </div>
+            <div class="tabela-wrap mt-12">
+              <table class="tabela">
+                <thead>
+                  <tr><th>Data Conclusão</th><th>Período Auditado</th><th>Responsável</th><th>Resumo</th><th>Parecer</th></tr>
+                </thead>
+                <tbody id="tbodyAud30Historico"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- 9. CONTAS, BASE E BANCO (EXCLUSIVO ADMINISTRADOR!)    -->
+        <!-- ===================================================== -->
+        <section id="secSistema" class="secao-aba">
+          <div class="cab-secao">
+            <div>
+              <h2>Contas de Acesso, Base GCM e Banco de Dados (Exclusivo Administrador)</h2>
+              <p class="subtexto">Área restrita ao Administrador: gestão de contas, níveis de acesso, base GCM, sincronização e backups.</p>
+            </div>
+          </div>
+          <div class="subtabs">
+            <button type="button" class="subtab ativo" data-sub="subSisContas">Contas e Senhas</button>
+            <button type="button" class="subtab" data-sub="subSisBase">Base GCM e Perímetro</button>
+            <button type="button" class="subtab" data-sub="subSisBanco">Banco de Dados e Backup</button>
+          </div>
+          <div id="subSisContas" class="subpainel ativo">
+            <div class="card">
+              <div class="card-cab">
+                <div>
+                  <h3>Usuários e Níveis de Acesso</h3>
+                  <p class="subtexto"><strong>ADMIN:</strong> acesso total · <strong>ESCALANTE:</strong> escalas/permutas/cartões · <strong>AGENTE:</strong> consulta e próprio ponto. O Administrador <strong>nunca vê</strong> a senha do usuário, pode <strong>Aprovar/Bloquear</strong>, <strong>Redefinir Senha</strong> (temporária) ou <strong>Excluir</strong> contas de ex-integrantes (sem apagar o histórico SHA-256 de pontos passados).</p>
+                </div>
+                <button type="button" class="btn btn-primario btn-sm" id="btnCriarContaAdmin">+ Criar Conta</button>
+              </div>
+              <div class="tabela-wrap mt-12">
+                <table class="tabela">
+                  <thead><tr><th>Login</th><th>Nome e E-mail</th><th>Conferência Rol Oficial (PDF)</th><th>Matrícula (Fixa)</th><th>Perfil</th><th>Status</th><th>Ações</th></tr></thead>
+                  <tbody id="tbodyContas"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div id="subSisBase" class="subpainel">
+            <div class="card" style="max-width:660px;">
+              <h3>Base Operacional da GCM (Referência — Perímetro do Ponto = Toda a Região de Valparaíso de Goiás)</h3>
+              <div class="campo mt-12"><label for="inpBaseNome">Nome da Base</label><input type="text" id="inpBaseNome"></div>
+              <div class="grid-2">
+                <div class="campo"><label for="inpBaseLat">Latitude</label><input type="number" step="0.000001" id="inpBaseLat"></div>
+                <div class="campo"><label for="inpBaseLon">Longitude</label><input type="number" step="0.000001" id="inpBaseLon"></div>
+              </div>
+              <div class="campo mt-8"><label for="inpBaseRaio">Raio da Base (metros)</label><input type="number" min="30" max="15000" id="inpBaseRaio"></div>
+              <div class="acoes-linha mt-12">
+                <button type="button" class="btn btn-sec" id="btnCapturarBaseGps">Usar Meu GPS Atual</button>
+                <button type="button" class="btn btn-primario" id="btnSalvarConfigBase">Salvar Base</button>
+              </div>
+            </div>
+          </div>
+          <div id="subSisBanco" class="subpainel">
+            <div class="grid-2">
+              <div class="card">
+                <h3>Firebase Próprio (Opcional — Separado do CCO)</h3>
+                <p class="subtexto">Funciona 100% local sem Firebase. Quando quiser conectar um novo banco Firebase ou migrar para o futuro servidor da Guarda, configure aqui.</p>
+                <div class="campo mt-12"><label for="txtFirebaseConfigJson">Objeto <code>firebaseConfig</code> (Novo Projeto)</label><textarea id="txtFirebaseConfigJson" rows="5" placeholder='{"apiKey":"...","projectId":"escala-gcm-valparaiso",...}'></textarea></div>
+                <label class="check-linha mt-8"><input type="checkbox" id="chkNuvemAtiva"><span>Ativar Sincronização em Nuvem</span></label>
+                <div id="statusDbProprio" class="subtexto mt-8">Modo Local.</div>
+                <div class="acoes-linha mt-12">
+                  <button type="button" class="btn btn-primario btn-sm" id="btnSalvarFirebaseProprio">Salvar e Testar</button>
+                  <button type="button" class="btn btn-sec btn-sm" id="btnSyncAgora">Sincronizar</button>
+                  <button type="button" class="btn btn-sec btn-sm" id="btnDesconectarFirebase">Usar Só Local</button>
+                </div>
+              </div>
+              <div class="card">
+                <h3>Backup Local e Minha Senha</h3>
+                <p class="subtexto">Exporte ou restaure todos os dados em JSON (incluindo o Livro de Documentos Autenticados, Permutas e Banco de Horas).</p>
+                <div class="acoes-linha mt-16">
+                  <button type="button" class="btn btn-primario" id="btnExportarBackup">Exportar Backup JSON</button>
+                  <button type="button" class="btn btn-sec" id="btnImportarBackup">Restaurar Backup</button>
+                  <button type="button" class="btn btn-sec" id="btnAlterarMinhaSenha">Alterar a Minha Senha</button>
+                  <input type="file" id="inpFileBackup" accept=".json" class="oculto">
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+    <!-- BARRA DE NAVEGACAO INFERIOR MOBILE (ESTILO CCO VIATURAS) -->
+    <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Navegação rápida celular">
+      <button type="button" class="mob-nav-btn ativo" data-mob-aba="secPonto">
+        <span class="mob-nav-ico">PONTO</span><span>Hoje</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-mob-aba="secCartao">
+        <span class="mob-nav-ico">MAPA</span><span>Cartão</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-mob-aba="secMinhaFolha">
+        <span class="mob-nav-ico">PDF</span><span>Minha Folha</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-mob-aba="secEscalas">
+        <span class="mob-nav-ico">24x72</span><span>Escala</span>
+      </button>
+      <button type="button" class="mob-nav-btn" id="btnMobAbrirMenu">
+        <span class="mob-nav-ico">&#9776;</span><span>Menu</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modalOverlay" class="modal-overlay oculto" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-cab"><h3 id="modalTitulo">—</h3><button type="button" class="btn btn-sec btn-sm" id="btnFecharModal">Fechar</button></div>
+      <div id="modalCorpo" class="modal-corpo"></div>
+      <div id="modalRodape" class="modal-rodape"></div>
+    </div>
+  </div>
+  <div id="toastArea" class="toast-area"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="cloud.js?v=20"></script>
+  <script src="app.js?v=19"></script>
+
+<style id="gcmIntranetReturnStyle">
+  #btnVoltarIntranetFloat {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 99999;
+    background: #0d3b75;
+    color: #ffffff;
+    border: 2px solid #e5a024;
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(8, 38, 77, 0.35);
+    display: none;
+    align-items: center;
+    gap: 7px;
+  }
+  #btnVoltarIntranetFloat:hover { background: #e5a024; color: #08264d; }
+</style>
+<button id="btnVoltarIntranetFloat" type="button" title="Retornar ao Painel da Intranet GCM">&larr; Voltar à Intranet</button>
+<script>
+  (function () {
+    try {
+      var hasSession = localStorage.getItem('gcm_valparaiso_intranet_session_v9');
+      var btn = document.getElementById('btnVoltarIntranetFloat');
+      if (btn && hasSession) {
+        btn.style.display = 'inline-flex';
+        btn.addEventListener('click', function () {
+          window.location.href = '../intranet/index.html';
+        });
+      }
+    } catch (_) {}
+  })();
+</script>
+
+</body>
+</html>
