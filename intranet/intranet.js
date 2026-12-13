@@ -1,38 +1,38 @@
 /* ==========================================================================
-   INTRANET GCM VALPARAÍSO DE GOIÁS — v2.0
-   Sistema Integrado com Portal Público, Rich Text, Armamento/Porte,
-   Patrimônio, RH (Foto + Toxicológico PDF), Ouvidoria, Corregedoria e PDF Hash
+   INTRANET INSTITUCIONAL — GCM VALPARAÍSO DE GOIÁS (v3.0)
+   Padrão Corporativo | Modo Claro (Azul Institucional) & Modo Noturno (Preto)
+   Sem emojis | Rich Text completo | PDF + Hash SHA-256 | Sistema de Extras
    ========================================================================== */
 
 (function () {
   'use strict';
 
-  // Chaves compartilhadas com o Portal Público via intranet-bridge.js
   const KEYS = {
     DATA: 'gcm_intranet_v2_data',
     NOTICIAS: 'gcm_portal_noticias',
     OUVIDORIA: 'gcm_ouvidoria_manifestacoes',
     HASHES: 'gcm_hash_registry',
-    THEME: 'gcm_theme_mode'
+    THEME: 'gcm_theme_mode_v3'
   };
 
   const MODULE_META = {
-    dashboard: { title: 'Painel Executivo & Autenticação Hash', sub: 'Visão geral da Corporação, alertas críticos e consulta de autenticidade de documentos PDF' },
-    comando: { title: 'Gabinete de Comando', sub: 'Portarias, Despachos, Ofícios, Indicadores Estratégicos e Agenda Oficial' },
-    subcomando: { title: 'Gabinete de Subcomando', sub: 'Diretrizes Operacionais, Supervisão de Plantões e Gestão de Demandas' },
-    rh: { title: 'RH e Efetivo de Carreira', sub: 'Fichas com Foto, Atestados Médicos, Exames Toxicológicos em PDF e Histórico Funcional' },
-    armamento: { title: 'Armamento, Munição e Porte', sub: 'Controle de Estoque, Cautela por Plantão (Abertura/Fechamento), Baixas e Porte de Arma' },
-    patrimonio: { title: 'Gestão de Patrimônio', sub: 'Tombamento, Movimentação, Termos de Responsabilidade, Manutenção e Baixas' },
+    dashboard: { title: 'Painel Executivo', sub: 'Acesso integrado à Escala, CCO, Portal Público, indicadores e validação de documentos' },
+    comando: { title: 'Gabinete de Comando', sub: 'Portarias, Despachos, Ofícios, Agenda Oficial e Relatórios Gerenciais' },
+    subcomando: { title: 'Gabinete de Subcomando', sub: 'Diretrizes Operacionais, Supervisão de Plantões e Memorandos Internos' },
+    rh: { title: 'RH e Efetivo de Carreira', sub: 'Efetivo com Foto, Sistema de Extras, Atestados Médicos, Toxicológico em PDF e Histórico' },
+    armamento: { title: 'Armamento, Munição e Porte', sub: 'Cautela por Plantão (Abertura e Fechamento), Estoque, Baixas Auditáveis e Porte de Arma' },
+    patrimonio: { title: 'Gestão de Patrimônio', sub: 'Bens Tombados, Movimentação de Carga, Termos de Responsabilidade e Manutenção' },
     inspetoria: { title: 'Inspetoria de Operações', sub: 'Ordens de Serviço (OS), Relatórios de Plantão e Planejamento Operacional' },
-    capacitacao: { title: 'Capacitação e Treinamento', sub: 'Planos de Curso, Turmas, Frequência e Emissão de Certificados Autenticados' },
-    ouvidoria: { title: 'Ouvidoria (Integrada ao Portal Público)', sub: 'Recebimento automático de denúncias e manifestações do Portal Público e triagem' },
-    corregedoria: { title: 'Corregedoria', sub: 'Averiguações Preliminares, Sindicâncias, PADs, Prazos, Oitivas e Histórico Disciplinar' },
-    comunicacao: { title: 'Comunicação & Portal Público', sub: 'Publicação direta de matérias com foto e formatação completa na aba Notícias do Portal' }
+    capacitacao: { title: 'Capacitação e Ensino', sub: 'Cursos, Ementas, Turmas, Frequência e Emissão de Certificados Autenticados' },
+    ouvidoria: { title: 'Ouvidoria', sub: 'Manifestações recebidas do Portal Público, triagem, resposta e encaminhamento à Corregedoria' },
+    corregedoria: { title: 'Corregedoria', sub: 'Averiguações Preliminares, Sindicâncias, PADs, Oitivas, Prazos e Decisões' },
+    comunicacao: { title: 'Comunicação & Portal Público', sub: 'Publicação direta de notícias com foto e formatação completa para o Portal Público' }
   };
 
   let state = {
     module: 'dashboard',
     subtabs: {},
+    drawers: {},
     editingOfficerId: null,
     editingNewsId: null,
     selectedShift: 'Alfa',
@@ -70,7 +70,7 @@
   }
 
   function fmtDate(iso) {
-    if (!iso) return '—';
+    if (!iso) return '-';
     const parts = String(iso).slice(0, 10).split('-');
     if (parts.length !== 3) return iso;
     return `${parts[2]}/${parts[1]}/${parts[0]}`;
@@ -88,6 +88,10 @@
     const d = new Date(iso + 'T12:00:00');
     d.setDate(d.getDate() + Number(days || 0));
     return d.toISOString().slice(0, 10);
+  }
+
+  function currentMonthPrefix() {
+    return todayISO().slice(0, 7);
   }
 
   function toast(msg, type = 'info') {
@@ -141,7 +145,7 @@
   }
 
   // =========================================================================
-  // ARMAZENAMENTO E DADOS INICIAIS
+  // ARMAZENAMENTO E ESTRUTURA DE DADOS
   // =========================================================================
   function defaultData() {
     const today = todayISO();
@@ -170,7 +174,7 @@
           }
         ],
         agenda: [
-          { id: 'AG-01', data: today, hora: '09:00', titulo: 'Reunião de Alinhamento Operacional com Inspetoria', local: 'Sede GCM — Sala de Comando', status: 'Confirmada' }
+          { id: 'AG-01', data: today, hora: '09:00', titulo: 'Reunião de Alinhamento Operacional com Inspetoria', local: 'Sede GCM - Sala de Comando', status: 'Confirmada' }
         ]
       },
       subcomando: {
@@ -200,9 +204,26 @@
         efetivo: [
           { id: 'SRV-01', matricula: 'GCM-0050', nome: 'Anderson Pereira Costa', guerra: 'PEREIRA', graduacao: 'GCM 3ª Classe', plantao: 'Alfa', telefone: '(61) 99999-0050', email: 'pereira@gcmvalparaiso.go.gov.br', admissao: '2026-12-09', status: 'Ativo', foto: '' },
           { id: 'SRV-02', matricula: 'GCM-0038', nome: 'Juliana Iza de Oliveira Nunes', guerra: 'NUNES', graduacao: 'GCM 3ª Classe', plantao: 'Alfa', telefone: '(61) 99999-0038', email: 'nunes@gcmvalparaiso.go.gov.br', admissao: '2026-12-09', status: 'Ativo', foto: '' },
-          { id: 'SRV-03', matricula: 'GCM-0049', nome: 'Anderson Silva (Canga)', guerra: 'SILVA', graduacao: 'GCM 3ª Classe', plantao: 'Alfa', telefone: '(61) 99999-0049', email: 'silva@gcmvalparaiso.go.gov.br', admissao: '2026-12-09', status: 'Ativo', foto: '' },
+          { id: 'SRV-03', matricula: 'GCM-0049', nome: 'Anderson Silva', guerra: 'SILVA', graduacao: 'GCM 3ª Classe', plantao: 'Alfa', telefone: '(61) 99999-0049', email: 'silva@gcmvalparaiso.go.gov.br', admissao: '2026-12-09', status: 'Ativo', foto: '' },
           { id: 'SRV-04', matricula: 'GCM-0012', nome: 'Carlos Eduardo Mendes', guerra: 'MENDES', graduacao: 'Inspetor', plantao: 'Bravo', telefone: '(61) 99999-0012', email: 'mendes@gcmvalparaiso.go.gov.br', admissao: '2025-02-01', status: 'Ativo', foto: '' }
         ],
+        extras: [
+          {
+            id: 'EXT-001',
+            matricula: 'GCM-0050',
+            data: today,
+            turno: 'Diurno (07h às 19h)',
+            horas: 12,
+            tipo: 'Extra Voluntário (Serviço Extraordinário)',
+            plantaoDestino: 'Alfa',
+            local: 'Reforço Escolar / Praças Públicas',
+            justificativa: 'Disponibilidade voluntária para cobertura operacional no turno diurno.',
+            status: 'Solicitado',
+            aprovador: '',
+            criadoEm: nowBR()
+          }
+        ],
+        limiteMensalExtraHoras: 60,
         atestados: [],
         toxicologicos: [
           {
@@ -225,7 +246,7 @@
           { id: 'ARM-03', tipo: 'Pistola', modelo: 'Taurus TS9 9mm', calibre: '9mm', serie: 'TS9-VAL-0003', tombo: 'PAT-ARM-003', status: 'Disponível' },
           { id: 'ARM-04', tipo: 'Pistola', modelo: 'Glock G17 Gen5', calibre: '9mm', serie: 'GLK-VAL-0004', tombo: 'PAT-ARM-004', status: 'Disponível' },
           { id: 'ARM-05', tipo: 'IMPO / DEC', modelo: 'Spark Z2.0 (DEC)', calibre: 'Cartucho DEC', serie: 'SPK-VAL-0101', tombo: 'PAT-DEC-001', status: 'Disponível' },
-          { id: 'ARM-06', tipo: 'Colete Balístico', modelo: 'Nível III-A Masculino/Unissex', calibre: 'N/A', serie: 'COL-VAL-0201', tombo: 'PAT-COL-001', status: 'Disponível' }
+          { id: 'ARM-06', tipo: 'Colete Balístico', modelo: 'Nível III-A', calibre: 'N/A', serie: 'COL-VAL-0201', tombo: 'PAT-COL-001', status: 'Disponível' }
         ],
         municoes: [
           { id: 'MUN-9MM', calibre: '9mm Luger', estoqueAtual: 1200, acautelado: 0, baixado: 0 },
@@ -242,7 +263,7 @@
       patrimonio: {
         bens: [
           { id: 'PAT-01', tombo: 'GCM-PAT-0001', descricao: 'Rádio Comunicador Digital Motorola DEP450', categoria: 'Comunicação', setor: 'CCO / Plantão Alfa', responsavelMatricula: 'GCM-0050', estado: 'Novo', valor: 2450.00, dataAquisicao: '2026-11-01', status: 'Ativo' },
-          { id: 'PAT-02', tombo: 'GCM-PAT-0002', descricao: 'Notebook Dell Latitude 5440 — Estação CCO', categoria: 'Informática', setor: 'Gabinete de Comando', responsavelMatricula: 'GCM-0038', estado: 'Bom', valor: 5800.00, dataAquisicao: '2026-10-15', status: 'Ativo' }
+          { id: 'PAT-02', tombo: 'GCM-PAT-0002', descricao: 'Notebook Dell Latitude 5440 - Estação CCO', categoria: 'Informática', setor: 'Gabinete de Comando', responsavelMatricula: 'GCM-0038', estado: 'Bom', valor: 5800.00, dataAquisicao: '2026-10-15', status: 'Ativo' }
         ],
         movimentacoes: [],
         manutencoes: []
@@ -264,7 +285,7 @@
         ],
         relatorios: [],
         planejamentos: [
-          { id: 'PLN-01', operacao: 'Ronda Preventiva Noturna — Céu Azul / Etapa A', responsavel: 'GCM-0012', periodo: 'Diário 19h–07h', pontosBase: 'Praça Central, UBS, Escolas Municipais', status: 'Ativo' }
+          { id: 'PLN-01', operacao: 'Ronda Preventiva Noturna - Céu Azul / Etapa A', responsavel: 'GCM-0012', periodo: 'Diário 19h-07h', pontosBase: 'Praça Central, UBS, Escolas Municipais', status: 'Ativo' }
         ]
       },
       capacitacao: {
@@ -272,7 +293,7 @@
           {
             id: 'CUR-01',
             titulo: 'Habilitação em Dispositivos Elétricos Incapacitantes (DEC / IMPO)',
-            instrutor: 'Subcomando — Instrução Técnica',
+            instrutor: 'Subcomando - Instrução Técnica',
             cargaHoraria: 20,
             inicio: '2026-11-10',
             fim: '2026-11-14',
@@ -312,14 +333,14 @@
       {
         id: 'NOT-001',
         titulo: 'GCM Valparaíso implementa Intranet Integrada e Controle Digital de Armamento',
-        resumo: 'Novo sistema integra comunicação com o Portal Público, Ouvidoria e autenticação de documentos por código Hash.',
+        resumo: 'Sistema institucional integra comunicação com o Portal Público, Ouvidoria e autenticação de documentos por código Hash.',
         categoria: 'Institucional',
         autor: 'Assessoria de Comunicação GCM',
         data: todayISO(),
         destaque: true,
         status: 'Publicado',
         foto: '../noticia-1.jpg',
-        conteudo: '<p>A Guarda Civil Municipal de Valparaíso de Goiás colocou em operação a <strong>Intranet Institucional v2.0</strong>, conectada diretamente ao Portal Público.</p><p>Entre os avanços estão a publicação instantânea de notícias oficiais, o recebimento direto das manifestações da Ouvidoria e a emissão de documentos com <strong>código Hash SHA-256</strong> para conferência de autenticidade.</p>'
+        conteudo: '<p>A Guarda Civil Municipal de Valparaíso de Goiás colocou em operação a <strong>Intranet Institucional</strong>, conectada diretamente ao Portal Público.</p><p>Entre os avanços estão a publicação instantânea de notícias oficiais, o recebimento direto das manifestações da Ouvidoria e a emissão de documentos com <strong>código Hash SHA-256</strong> para conferência de autenticidade.</p>'
       }
     ];
   }
@@ -335,7 +356,7 @@
         cidadao: 'Morador do Jardim Céu Azul',
         contato: 'cidadao@exemplo.com',
         data: todayISO(),
-        local: 'Jardim Céu Azul — Próximo à Escola Municipal',
+        local: 'Jardim Céu Azul - Próximo à Escola Municipal',
         relato: 'Solicitamos reforço no patrulhamento preventivo da GCM nos horários de saída escolar (12h e 17h30).',
         status: 'Nova',
         resposta: '',
@@ -361,13 +382,16 @@
       localStorage.setItem(key, JSON.stringify(val));
       return true;
     } catch (e) {
-      toast('Armazenamento cheio! Reduza o tamanho de anexos ou faça backup JSON.', 'danger');
-      console.error('Erro ao salvar localStorage:', e);
+      toast('Armazenamento cheio. Reduza o tamanho de anexos ou exporte os dados em JSON.', 'danger');
       return false;
     }
   }
 
   let db = readJSON(KEYS.DATA, defaultData);
+  // Garante compatibilidade com bancos salvos na v2.0 (adiciona extras caso não exista)
+  if (!db.rh.extras) db.rh.extras = [];
+  if (!db.rh.limiteMensalExtraHoras) db.rh.limiteMensalExtraHoras = 60;
+
   let noticias = readJSON(KEYS.NOTICIAS, defaultNoticias);
   let ouvidoria = readJSON(KEYS.OUVIDORIA, defaultOuvidoria);
   let hashRegistry = readJSON(KEYS.HASHES, () => []);
@@ -377,18 +401,9 @@
     updateSidebarBadges();
   }
 
-  function saveNoticias() {
-    writeJSON(KEYS.NOTICIAS, noticias);
-  }
-
-  function saveOuvidoria() {
-    writeJSON(KEYS.OUVIDORIA, ouvidoria);
-    updateSidebarBadges();
-  }
-
-  function saveHashes() {
-    writeJSON(KEYS.HASHES, hashRegistry);
-  }
+  function saveNoticias() { writeJSON(KEYS.NOTICIAS, noticias); }
+  function saveOuvidoria() { writeJSON(KEYS.OUVIDORIA, ouvidoria); updateSidebarBadges(); }
+  function saveHashes() { writeJSON(KEYS.HASHES, hashRegistry); }
 
   function findOfficer(matricula) {
     return db.rh.efetivo.find((o) => o.matricula === matricula) || null;
@@ -396,14 +411,14 @@
 
   function officerLabel(matricula) {
     const o = findOfficer(matricula);
-    return o ? `${o.matricula} — ${o.guerra || o.nome}` : (matricula || 'Não vinculado');
+    return o ? `${o.matricula} - ${o.guerra || o.nome}` : (matricula || 'Não vinculado');
   }
 
   function officerOptionsHTML(selected = '', includeEmpty = true) {
-    let html = includeEmpty ? '<option value="">— Selecione pela Matrícula —</option>' : '';
+    let html = includeEmpty ? '<option value="">Selecione pela matrícula</option>' : '';
     db.rh.efetivo.forEach((o) => {
       const sel = o.matricula === selected ? 'selected' : '';
-      html += `<option value="${esc(o.matricula)}" ${sel}>${esc(o.matricula)} — ${esc(o.nome)} (${esc(o.plantao)})</option>`;
+      html += `<option value="${esc(o.matricula)}" ${sel}>${esc(o.matricula)} - ${esc(o.nome)} (${esc(o.plantao)})</option>`;
     });
     return html;
   }
@@ -413,39 +428,39 @@
     if (!list.length) return { code: 'pendente', label: 'Sem Toxicológico', badge: 'badge-danger' };
     const latest = list.slice().sort((a, b) => (b.validade || '').localeCompare(a.validade || ''))[0];
     const diff = daysUntil(latest.validade);
-    if (!latest.arquivoData) {
-      return { code: 'sem_pdf', label: 'Sem PDF Anexado', badge: 'badge-warning', record: latest };
-    }
-    if (diff !== null && diff < 0) {
-      return { code: 'vencido', label: `Vencido há ${Math.abs(diff)}d`, badge: 'badge-danger', record: latest };
-    }
-    if (diff !== null && diff <= 30) {
-      return { code: 'vencendo', label: `Vence em ${diff}d`, badge: 'badge-warning', record: latest };
-    }
+    if (!latest.arquivoData) return { code: 'sem_pdf', label: 'Sem PDF Anexado', badge: 'badge-warning', record: latest };
+    if (diff !== null && diff < 0) return { code: 'vencido', label: `Vencido há ${Math.abs(diff)}d`, badge: 'badge-danger', record: latest };
+    if (diff !== null && diff <= 30) return { code: 'vencendo', label: `Vence em ${diff}d`, badge: 'badge-warning', record: latest };
     return { code: 'valido', label: 'Regular (PDF OK)', badge: 'badge-success', record: latest };
   }
 
+  function getOfficerExtraHoursInMonth(matricula, ym = currentMonthPrefix()) {
+    return db.rh.extras
+      .filter((x) => x.matricula === matricula && String(x.data || '').startsWith(ym) && (x.status === 'Aprovado' || x.status === 'Realizado'))
+      .reduce((acc, x) => acc + Number(x.horas || 0), 0);
+  }
+
   // =========================================================================
-  // TEMA (MODO NOTURNO PADRÃO + CLARO)
+  // TEMA (MODO CLARO AZUL INSTITUCIONAL PADRÃO | MODO NOTURNO PRETO FOSCO)
   // =========================================================================
   function applyTheme(mode) {
-    const isLight = mode === 'light';
-    document.body.classList.toggle('theme-light', isLight);
-    document.body.classList.toggle('theme-dark', !isLight);
-    localStorage.setItem(KEYS.THEME, isLight ? 'light' : 'dark');
+    const isDark = mode === 'dark';
+    document.body.classList.toggle('theme-dark', isDark);
+    document.body.classList.toggle('theme-light', !isDark);
+    localStorage.setItem(KEYS.THEME, isDark ? 'dark' : 'light');
     const btn = $('#btn-theme-toggle');
     if (btn) {
-      btn.textContent = isLight ? '☀️ Modo Claro' : '🌙 Modo Noturno';
+      btn.textContent = isDark ? 'Modo Claro' : 'Modo Noturno';
     }
   }
 
   function toggleTheme() {
-    const cur = localStorage.getItem(KEYS.THEME) || 'dark';
+    const cur = localStorage.getItem(KEYS.THEME) || 'light';
     applyTheme(cur === 'dark' ? 'light' : 'dark');
   }
 
   // =========================================================================
-  // MODAL GENÉRICO
+  // MODAL GENÉRICO & DRAWERS
   // =========================================================================
   function openModal(title, bodyHTML, footerHTML = '', large = false) {
     $('#app-modal-title').textContent = title;
@@ -460,31 +475,44 @@
   }
   window.__closeModal = closeModal;
 
+  function bindDrawers(root) {
+    $$('[data-toggle-drawer]', root).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.toggleDrawer;
+        const el = document.getElementById(id);
+        if (!el) return;
+        const open = !el.classList.contains('open');
+        el.classList.toggle('open', open);
+        state.drawers[id] = open;
+      });
+    });
+  }
+
   // =========================================================================
-  // COMPONENTE EDITOR RICH TEXT COMPLETO (USADO EM TODOS OS MÓDULOS)
+  // EDITOR DE TEXTO COMPLETO (SEM EMOJIS, PADRÃO WORD)
   // =========================================================================
-  const SWATCH_TEXT = ['#eef2f9', '#111827', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#eab308', '#a855f7'];
-  const SWATCH_BG = ['transparent', '#fef08a', '#bbf7d0', '#bfdbfe', '#fecaca', '#1e3a8a'];
+  const SWATCH_TEXT = ['#111827', '#1b4d8f', '#991b1b', '#166534', '#92400e', '#4b5563', '#f3f4f6'];
+  const SWATCH_BG = ['transparent', '#fef08a', '#dcfce7', '#dbeafe', '#fee2e2'];
 
   function richEditorHTML(id, placeholder = 'Digite e formate o texto completo aqui...', initialHTML = '') {
     const textSwatches = SWATCH_TEXT.map(
       (c) => `<button type="button" class="rte-swatch" style="background:${c};" title="Cor do texto ${c}" data-rte-cmd="foreColor" data-rte-val="${c}"></button>`
     ).join('');
     const bgSwatches = SWATCH_BG.map(
-      (c) => `<button type="button" class="rte-swatch" style="background:${c === 'transparent' ? 'linear-gradient(135deg,#fff 45%,#ef4444 45%,#ef4444 55%,#fff 55%)' : c};" title="Destaque ${c}" data-rte-cmd="hiliteColor" data-rte-val="${c}"></button>`
+      (c) => `<button type="button" class="rte-swatch" style="background:${c === 'transparent' ? 'linear-gradient(135deg,#fff 45%,#b91c1c 45%,#b91c1c 55%,#fff 55%)' : c};" title="Cor de destaque" data-rte-cmd="hiliteColor" data-rte-val="${c}"></button>`
     ).join('');
 
     return `
       <div class="rte-wrapper" data-rte-root="${id}">
         <div class="rte-toolbar">
-          <select class="rte-select" data-rte-select="fontName" title="Fonte">
+          <select class="rte-select" data-rte-select="fontName" title="Tipo de Fonte">
             <option value="Arial">Arial</option>
             <option value="Times New Roman">Times New Roman</option>
             <option value="Georgia">Georgia</option>
             <option value="Verdana">Verdana</option>
             <option value="Courier New">Courier New</option>
           </select>
-          <select class="rte-select" data-rte-select="fontSize" title="Tamanho">
+          <select class="rte-select" data-rte-select="fontSize" title="Tamanho da Fonte">
             <option value="2">Pequeno</option>
             <option value="3" selected>Normal (12pt)</option>
             <option value="4">Médio (14pt)</option>
@@ -497,26 +525,26 @@
           <button type="button" class="rte-btn" data-rte-cmd="underline" title="Sublinhado"><u>S</u></button>
           <button type="button" class="rte-btn" data-rte-cmd="strikeThrough" title="Tachado"><s>T</s></button>
           <span class="rte-sep"></span>
-          <div class="rte-color-group" title="Cor da Letra">
-            <label>A</label>
+          <div class="rte-color-group" title="Cor do Texto">
+            <label>Cor</label>
             ${textSwatches}
-            <input type="color" class="rte-color-input" data-rte-color="foreColor" value="#3b82f6" title="Mais cores de texto">
+            <input type="color" class="rte-color-input" data-rte-color="foreColor" value="#1b4d8f" title="Selecionar outra cor de texto">
           </div>
-          <div class="rte-color-group" title="Cor de Destaque / Marca-texto">
-            <label>🖍</label>
+          <div class="rte-color-group" title="Cor de Destaque">
+            <label>Fundo</label>
             ${bgSwatches}
-            <input type="color" class="rte-color-input" data-rte-color="hiliteColor" value="#fef08a" title="Mais cores de destaque">
+            <input type="color" class="rte-color-input" data-rte-color="hiliteColor" value="#fef08a" title="Selecionar outra cor de fundo">
           </div>
           <span class="rte-sep"></span>
-          <button type="button" class="rte-btn" data-rte-cmd="justifyLeft" title="Alinhar à esquerda">⬅</button>
-          <button type="button" class="rte-btn" data-rte-cmd="justifyCenter" title="Centralizar">↔</button>
-          <button type="button" class="rte-btn" data-rte-cmd="justifyRight" title="Alinhar à direita">➡</button>
-          <button type="button" class="rte-btn" data-rte-cmd="justifyFull" title="Justificar">☰</button>
+          <button type="button" class="rte-btn" data-rte-cmd="justifyLeft" title="Alinhar à Esquerda">Esq.</button>
+          <button type="button" class="rte-btn" data-rte-cmd="justifyCenter" title="Centralizar">Centro</button>
+          <button type="button" class="rte-btn" data-rte-cmd="justifyRight" title="Alinhar à Direita">Dir.</button>
+          <button type="button" class="rte-btn" data-rte-cmd="justifyFull" title="Justificar">Justif.</button>
           <span class="rte-sep"></span>
-          <button type="button" class="rte-btn" data-rte-cmd="insertUnorderedList" title="Lista com marcadores">• Lista</button>
-          <button type="button" class="rte-btn" data-rte-cmd="insertOrderedList" title="Lista numerada">1. Lista</button>
-          <button type="button" class="rte-btn" data-rte-cmd="insertHorizontalRule" title="Linha divisória">—</button>
-          <button type="button" class="rte-btn" data-rte-cmd="removeFormat" title="Limpar formatação">✕</button>
+          <button type="button" class="rte-btn" data-rte-cmd="insertUnorderedList" title="Lista com Marcadores">Lista</button>
+          <button type="button" class="rte-btn" data-rte-cmd="insertOrderedList" title="Lista Numerada">1. Lista</button>
+          <button type="button" class="rte-btn" data-rte-cmd="insertHorizontalRule" title="Linha Divisória">Linha</button>
+          <button type="button" class="rte-btn" data-rte-cmd="removeFormat" title="Limpar Formatação">Limpar</button>
         </div>
         <div class="rte-editor" id="${id}" contenteditable="true" data-placeholder="${esc(placeholder)}">${initialHTML}</div>
       </div>
@@ -533,9 +561,7 @@
         btn.addEventListener('mousedown', (e) => e.preventDefault());
         btn.addEventListener('click', () => {
           editor.focus();
-          const cmd = btn.dataset.rteCmd;
-          const val = btn.dataset.rteVal || null;
-          document.execCommand(cmd, false, val);
+          document.execCommand(btn.dataset.rteCmd, false, btn.dataset.rteVal || null);
         });
       });
 
@@ -560,13 +586,8 @@
     return el ? el.innerHTML.trim() : '';
   }
 
-  function setRichHTML(id, html) {
-    const el = document.getElementById(id);
-    if (el) el.innerHTML = html || '';
-  }
-
   // =========================================================================
-  // MOTOR SHA-256 + GERADOR DE PDF PADRÃO INSTITUCIONAL COM HASH CONSULTÁVEL
+  // MOTOR SHA-256 + GERADOR DE PDF PADRÃO INSTITUCIONAL (SEM EMOJIS)
   // =========================================================================
   function fallbackSha256(ascii) {
     function rightRotate(value, amount) {
@@ -674,29 +695,29 @@
 
     const stage = $('#pdf-print-stage');
     stage.innerHTML = `
-      <div style="border: 2px solid #0f172a; padding: 18px 22px; min-height: 255mm; display: flex; flex-direction: column; justify-content: space-between; color: #000; background: #fff;">
+      <div style="border: 1.5px solid #0f172a; padding: 18px 22px; min-height: 255mm; display: flex; flex-direction: column; justify-content: space-between; color: #000; background: #fff;">
         <div>
           <div style="display:flex; align-items:center; justify-content:space-between; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 16px;">
             <div style="display:flex; align-items:center; gap: 12px;">
-              <img src="../logo.png" alt="Brasão" style="width:54px; height:54px; object-fit:contain;" onerror="this.style.display='none';">
+              <img src="../logo.png" alt="Brasão" style="width:52px; height:52px; object-fit:contain;" onerror="this.style.display='none';">
               <div>
-                <div style="font-size:10pt; font-weight:700; letter-spacing:0.6px;">PREFEITURA MUNICIPAL DE VALPARAÍSO DE GOIÁS</div>
-                <div style="font-size:12pt; font-weight:800;">GUARDA CIVIL MUNICIPAL — GCM VALPARAÍSO</div>
-                <div style="font-size:9pt; color:#334155;">${esc(record.modulo)} • ${esc(record.tipo)}</div>
+                <div style="font-size:9.5pt; font-weight:700; letter-spacing:0.5px;">PREFEITURA MUNICIPAL DE VALPARAÍSO DE GOIÁS</div>
+                <div style="font-size:11.5pt; font-weight:800;">GUARDA CIVIL MUNICIPAL - GCM VALPARAÍSO</div>
+                <div style="font-size:9pt; color:#334155;">${esc(record.modulo)} | ${esc(record.tipo)}</div>
               </div>
             </div>
             <div style="text-align:right; font-size:9pt;">
               <div><strong>DOC:</strong> ${esc(record.numero)}</div>
               <div><strong>EMISSÃO:</strong> ${esc(record.emitidoEm)}</div>
-              <div style="margin-top:3px; font-family:Consolas,monospace; font-weight:700; font-size:9.5pt; border:1px solid #0f172a; padding:2px 6px;">${esc(record.code)}</div>
+              <div style="margin-top:3px; font-family:Consolas,monospace; font-weight:700; font-size:9pt; border:1px solid #0f172a; padding:2px 6px;">${esc(record.code)}</div>
             </div>
           </div>
 
-          <h1 style="font-size:13.5pt; font-weight:800; text-align:center; text-transform:uppercase; margin: 10px 0 16px; border-bottom:1px solid #cbd5e1; padding-bottom:8px;">
+          <h1 style="font-size:13pt; font-weight:800; text-align:center; text-transform:uppercase; margin: 10px 0 16px; border-bottom:1px solid #cbd5e1; padding-bottom:8px;">
             ${esc(record.titulo)}
           </h1>
 
-          <div style="font-size:11pt; line-height:1.55; color:#000;">
+          <div style="font-size:11pt; line-height:1.55; color:#000; text-align:justify;">
             ${record.bodyHTML}
           </div>
         </div>
@@ -711,9 +732,9 @@
             </div>
           </div>
 
-          <div style="border: 1.5px solid #0f172a; background: #f8fafc; padding: 9px 12px; font-size: 8.5pt; line-height: 1.4;">
+          <div style="border: 1px solid #0f172a; background: #f8fafc; padding: 9px 12px; font-size: 8.5pt; line-height: 1.4;">
             <div style="font-weight:800; text-transform:uppercase; margin-bottom:3px;">
-              AUTENTICAÇÃO DIGITAL INSTITUCIONAL — VERIFICÁVEL NA INTRANET E PORTAL GCM
+              AUTENTICAÇÃO DIGITAL INSTITUCIONAL - VERIFICÁVEL NA INTRANET E PORTAL GCM
             </div>
             <div><strong>Código de Consulta:</strong> <span style="font-family:Consolas,monospace; font-weight:700;">${esc(record.code)}</span> | <strong>Emitido em:</strong> ${esc(record.emitidoEm)}</div>
             <div style="word-break:break-all;"><strong>Hash SHA-256:</strong> <span style="font-family:Consolas,monospace;">${esc(record.sha256)}</span></div>
@@ -722,7 +743,7 @@
       </div>
     `;
 
-    toast(`PDF autenticado! Código Hash: ${record.code}`, 'success');
+    toast(`PDF autenticado. Código Hash: ${record.code}`, 'success');
     setTimeout(() => window.print(), 180);
     return record;
   }
@@ -730,13 +751,13 @@
   function openHashVerifierModal(prefill = '') {
     const body = `
       <div class="form-group">
-        <label>Digite o Código de Consulta (ex: GCM-VAL-2026-...) ou o Hash SHA-256 completo</label>
+        <label>Informe o Código de Consulta (ex: GCM-VAL-2026-...) ou o Hash SHA-256</label>
         <div style="display:flex; gap:8px;">
-          <input type="text" class="form-control" id="modal-hash-input" value="${esc(prefill)}" placeholder="Cole o código Hash do PDF...">
-          <button class="btn btn-primary" id="modal-hash-search-btn">🔍 Validar</button>
+          <input type="text" class="form-control" id="modal-hash-input" value="${esc(prefill)}" placeholder="Cole o código Hash do documento PDF">
+          <button class="btn btn-primary" id="modal-hash-search-btn">Validar</button>
         </div>
       </div>
-      <div id="modal-hash-result" style="margin-top:12px;"></div>
+      <div id="modal-hash-result" style="margin-top:10px;"></div>
       <hr style="border:none; border-top:1px solid var(--border-color); margin:16px 0;">
       <div style="font-size:12px; font-weight:700; color:var(--text-secondary); margin-bottom:8px;">Últimos PDFs Autenticados (${hashRegistry.length})</div>
       <div class="table-wrap">
@@ -751,7 +772,7 @@
                     <td>${esc(h.modulo)}<br><small style="color:var(--text-muted);">${esc(h.tipo)}</small></td>
                     <td>${esc(h.titulo)}</td>
                     <td>${esc(h.emitidoEm)}</td>
-                    <td><button class="btn btn-xs btn-primary" onclick="window.__reprintHash('${esc(h.code)}')">🖨️ PDF</button></td>
+                    <td><button class="btn btn-xs btn-primary" onclick="window.__reprintHash('${esc(h.code)}')">PDF</button></td>
                   </tr>
                 `).join('')
                 : '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Nenhum PDF gerado ainda nesta sessão.</td></tr>'
@@ -760,45 +781,40 @@
         </table>
       </div>
     `;
-    openModal('🔐 Consulta de Autenticidade — Código Hash SHA-256', body, '<button class="btn" onclick="window.__closeModal()">Fechar</button>', true);
+    openModal('Consulta de Autenticidade - Código Hash SHA-256', body, '<button class="btn" onclick="window.__closeModal()">Fechar</button>', true);
 
     const runCheck = () => {
       const q = ($('#modal-hash-input').value || '').trim().toUpperCase();
       const box = $('#modal-hash-result');
-      if (!q) {
-        box.innerHTML = '';
-        return;
-      }
+      if (!q) { box.innerHTML = ''; return; }
       const found = hashRegistry.find((h) => h.code.toUpperCase() === q || h.sha256.toUpperCase() === q || h.sha256.toUpperCase().startsWith(q));
       if (found) {
         box.innerHTML = `
-          <div class="alert-box alert-success">
+          <div class="notice-bar success">
             <div style="width:100%;">
-              <strong>✅ DOCUMENTO AUTÊNTICO CONFIRMADO</strong><br>
-              <strong>Código:</strong> <span class="hash-code">${esc(found.code)}</span><br>
-              <strong>Módulo:</strong> ${esc(found.modulo)} — <strong>Tipo:</strong> ${esc(found.tipo)}<br>
-              <strong>Título:</strong> ${esc(found.titulo)}<br>
-              <strong>Responsável:</strong> ${esc(found.responsavel)} — <strong>Emitido em:</strong> ${esc(found.emitidoEm)}<br>
-              <div style="margin-top:4px; font-size:11px; word-break:break-all; color:var(--text-secondary);"><strong>SHA-256:</strong> ${esc(found.sha256)}</div>
+              <strong>DOCUMENTO AUTÊNTICO CONFIRMADO</strong><br>
+              Código: <span class="hash-code">${esc(found.code)}</span> | Emitido em: ${esc(found.emitidoEm)}<br>
+              Módulo: ${esc(found.modulo)} - ${esc(found.tipo)}<br>
+              Título: ${esc(found.titulo)}<br>
+              Responsável: ${esc(found.responsavel)}<br>
+              <div style="margin-top:4px; font-size:11px; word-break:break-all; color:var(--text-secondary);">SHA-256: ${esc(found.sha256)}</div>
               <div style="margin-top:8px;">
-                <button class="btn btn-sm btn-primary" onclick="window.__reprintHash('${esc(found.code)}')">🖨️ Reimprimir PDF Original</button>
+                <button class="btn btn-xs btn-primary" onclick="window.__reprintHash('${esc(found.code)}')">Reimprimir PDF Original</button>
               </div>
             </div>
           </div>
         `;
       } else {
         box.innerHTML = `
-          <div class="alert-box alert-danger">
-            <div><strong>❌ CÓDIGO NÃO LOCALIZADO</strong><br>Nenhum documento registrado com o código <code>${esc(q)}</code> neste banco institucional.</div>
+          <div class="notice-bar danger">
+            <div><strong>CÓDIGO NÃO LOCALIZADO:</strong> Nenhum documento registrado com o código <code>${esc(q)}</code>.</div>
           </div>
         `;
       }
     };
 
     $('#modal-hash-search-btn').addEventListener('click', runCheck);
-    $('#modal-hash-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') runCheck();
-    });
+    $('#modal-hash-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') runCheck(); });
     if (prefill) runCheck();
   }
 
@@ -809,7 +825,7 @@
   };
 
   // =========================================================================
-  // HELPER DE SUB-ABAS ESTILO PASTAS (CADA SITUAÇÃO NUMA ABA SEPARADA)
+  // HELPER DE SUB-ABAS
   // =========================================================================
   function getActiveSubtab(mod, defaultTab) {
     return state.subtabs[mod] || defaultTab;
@@ -818,8 +834,7 @@
   function bindFolderTabs(mod, root) {
     const activeTab = getActiveSubtab(mod, $$('.folder-tab', root)[0]?.dataset.subtab);
     $$('.folder-tab', root).forEach((btn) => {
-      const isAct = btn.dataset.subtab === activeTab;
-      btn.classList.toggle('active', isAct);
+      btn.classList.toggle('active', btn.dataset.subtab === activeTab);
       btn.addEventListener('click', () => {
         state.subtabs[mod] = btn.dataset.subtab;
         $$('.folder-tab', root).forEach((b) => b.classList.toggle('active', b === btn));
@@ -832,85 +847,133 @@
   }
 
   // =========================================================================
-  // 1. PAINEL EXECUTIVO & CONSULTA DE HASH
+  // 1. PAINEL EXECUTIVO (COM ESCALA, CCO E PORTAL INTEGRADOS NO PAINEL)
   // =========================================================================
   function renderDashboard(root) {
     const openCautelas = db.armamento.cautelas.filter((c) => c.status === 'Aberta');
     const novasOuvidoria = ouvidoria.filter((o) => o.status === 'Nova');
     const procsAtivos = db.corregedoria.procedimentos.filter((p) => p.status === 'Em Andamento');
     const toxAlertas = db.rh.efetivo.filter((o) => getOfficerToxStatus(o.matricula).code !== 'valido');
-    const pubNoticias = noticias.filter((n) => n.status === 'Publicado');
-
+    const extrasPendentes = db.rh.extras.filter((x) => x.status === 'Solicitado');
     const totalMunicaoDisp = db.armamento.municoes.reduce((acc, m) => acc + Number(m.estoqueAtual || 0), 0);
     const armasDisp = db.armamento.arsenal.filter((a) => a.status === 'Disponível').length;
 
     root.innerHTML = `
+      <!-- Acesso Direto aos Sistemas Integrados -->
+      <div class="card" style="padding:14px 16px;">
+        <div class="card-header" style="margin-bottom:12px;">
+          <div class="card-title">Sistemas Operacionais Integrados</div>
+          <span class="badge badge-info">Acesso Direto</span>
+        </div>
+        <div class="systems-grid" style="margin-bottom:0;">
+          <a class="system-tile" href="../escala/index.html" target="_blank" rel="noopener">
+            <div class="system-tile-icon">
+              <svg class="icon-svg lg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div class="system-tile-body">
+              <h3>Sistema de Escala e Ponto</h3>
+              <p>Plantões 24x72, cartão-programa, trocas e frequência</p>
+            </div>
+            <span class="system-tile-arrow">Abrir &rarr;</span>
+          </a>
+
+          <a class="system-tile" href="../cco/index.html" target="_blank" rel="noopener">
+            <div class="system-tile-icon">
+              <svg class="icon-svg lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>
+            </div>
+            <div class="system-tile-body">
+              <h3>CCO Viaturas e Despacho</h3>
+              <p>Monitoramento de frota, geolocalização e ocorrências</p>
+            </div>
+            <span class="system-tile-arrow">Abrir &rarr;</span>
+          </a>
+
+          <a class="system-tile" href="../index.html" target="_blank" rel="noopener">
+            <div class="system-tile-icon">
+              <svg class="icon-svg lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <div class="system-tile-body">
+              <h3>Portal Público GCM</h3>
+              <p>Notícias oficiais, ouvidoria cidadã e transparência</p>
+            </div>
+            <span class="system-tile-arrow">Abrir &rarr;</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Indicadores Principais -->
       <div class="kpi-grid">
         <div class="kpi-card">
           <span class="kpi-label">Efetivo Cadastrado (RH)</span>
           <span class="kpi-value">${db.rh.efetivo.length}</span>
-          <span class="kpi-sub">${toxAlertas.length} pendência(s) de toxicológico/PDF</span>
+          <span class="kpi-sub">${toxAlertas.length} pendência(s) de toxicológico PDF</span>
         </div>
-        <div class="kpi-card success">
-          <span class="kpi-label">Arsenal & Munição Disponível</span>
+        <div class="kpi-card">
+          <span class="kpi-label">Plantão Extra (RH)</span>
+          <span class="kpi-value">${extrasPendentes.length}</span>
+          <span class="kpi-sub">Solicitação(ões) aguardando aprovação</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Arsenal e Munições</span>
           <span class="kpi-value">${armasDisp} / ${totalMunicaoDisp}</span>
           <span class="kpi-sub">${openCautelas.length} cautela(s) aberta(s) em plantão</span>
         </div>
-        <div class="kpi-card ${novasOuvidoria.length ? 'danger' : 'info'}">
-          <span class="kpi-label">Ouvidoria (Portal Público)</span>
-          <span class="kpi-value">${novasOuvidoria.length}</span>
-          <span class="kpi-sub">Total registrado: ${ouvidoria.length} manifestação(ões)</span>
+        <div class="kpi-card">
+          <span class="kpi-label">Ouvidoria / Corregedoria</span>
+          <span class="kpi-value">${novasOuvidoria.length} / ${procsAtivos.length}</span>
+          <span class="kpi-sub">Novas manifestações / Processos ativos</span>
         </div>
-        <div class="kpi-card warning">
-          <span class="kpi-label">Corregedoria Ativa</span>
-          <span class="kpi-value">${procsAtivos.length}</span>
-          <span class="kpi-sub">Averiguações, Sindicâncias e PADs</span>
-        </div>
-        <div class="kpi-card gold">
+        <div class="kpi-card">
           <span class="kpi-label">PDFs Autenticados (Hash)</span>
           <span class="kpi-value">${hashRegistry.length}</span>
-          <span class="kpi-sub">${pubNoticias.length} notícia(s) publicada(s) no Portal</span>
+          <span class="kpi-sub">${noticias.filter((n) => n.status === 'Publicado').length} notícia(s) no Portal Público</span>
         </div>
       </div>
 
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
-            <div class="card-title">🚨 Alertas Operacionais e Administrativos</div>
+            <div class="card-title">Pendências e Atalhos Administrativos</div>
           </div>
           ${
+            extrasPendentes.length
+              ? `<div class="notice-bar warn"><div><strong>Plantão Extra:</strong> ${extrasPendentes.length} solicitação(ões) de hora extra aguardando análise.</div><button class="btn btn-xs btn-primary" onclick="window.__goModule('rh','extras')">Analisar Extras</button></div>`
+              : ''
+          }
+          ${
             novasOuvidoria.length
-              ? `<div class="alert-box alert-danger"><div><strong>Ouvidoria:</strong> ${novasOuvidoria.length} nova(s) denúncia(s)/manifestação(ões) aguardando triagem. <button class="btn btn-xs btn-danger" style="margin-left:6px;" onclick="window.__goModule('ouvidoria')">Abrir Ouvidoria</button></div></div>`
+              ? `<div class="notice-bar danger"><div><strong>Ouvidoria:</strong> ${novasOuvidoria.length} nova(s) manifestação(ões) recebida(s) do Portal Público.</div><button class="btn btn-xs btn-primary" onclick="window.__goModule('ouvidoria')">Abrir Ouvidoria</button></div>`
               : ''
           }
           ${
             toxAlertas.length
-              ? `<div class="alert-box alert-warning"><div><strong>RH / Toxicológico PDF:</strong> ${toxAlertas.length} servidor(es) sem laudo toxicológico em PDF válido ou com validade vencendo. <button class="btn btn-xs btn-warning" style="margin-left:6px;" onclick="window.__goModule('rh','toxicologico')">Regularizar no RH</button></div></div>`
-              : '<div class="alert-box alert-success"><div><strong>RH / Toxicológico:</strong> Todo o efetivo está com exame toxicológico em PDF regularizado.</div></div>'
+              ? `<div class="notice-bar warn"><div><strong>Toxicológico PDF:</strong> ${toxAlertas.length} servidor(es) com laudo pendente ou próximo do vencimento.</div><button class="btn btn-xs" onclick="window.__goModule('rh','toxicologico')">Ver RH</button></div>`
+              : '<div class="notice-bar success"><div><strong>Toxicológico:</strong> Efetivo regularizado com laudos em PDF.</div></div>'
           }
           ${
             openCautelas.length
-              ? `<div class="alert-box alert-info"><div><strong>Armamento:</strong> ${openCautelas.length} cautela(s) em aberto no momento. <button class="btn btn-xs btn-primary" style="margin-left:6px;" onclick="window.__goModule('armamento','plantao')">Ver Cautelas</button></div></div>`
-              : '<div class="alert-box alert-info"><div><strong>Armamento:</strong> Nenhuma cautela pendente de fechamento no momento.</div></div>'
+              ? `<div class="notice-bar"><div><strong>Armamento:</strong> ${openCautelas.length} cautela(s) em aberto aguardando fechamento de plantão.</div><button class="btn btn-xs" onclick="window.__goModule('armamento','plantao')">Abrir Cautelas</button></div>`
+              : ''
           }
+
           <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
-            <button class="btn btn-sm btn-primary" onclick="window.__goModule('comunicacao','publicar')">📰 Nova Notícia no Portal</button>
-            <button class="btn btn-sm" onclick="window.__goModule('armamento','plantao')">🛡️ Abrir Cautela de Plantão</button>
-            <button class="btn btn-sm" onclick="window.__goModule('inspetoria','os')">🚓 Emitir Ordem de Serviço</button>
-            <button class="btn btn-sm" onclick="window.__goModule('rh','efetivo')">👥 Cadastrar Servidor</button>
+            <button class="btn btn-sm btn-primary" onclick="window.__goModule('rh','extras')">Registrar Plantão Extra</button>
+            <button class="btn btn-sm" onclick="window.__goModule('armamento','plantao')">Cautela de Armamento</button>
+            <button class="btn btn-sm" onclick="window.__goModule('inspetoria','os')">Emitir Ordem de Serviço</button>
+            <button class="btn btn-sm" onclick="window.__goModule('comunicacao','publicar')">Publicar Notícia</button>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">🔐 Consulta Rápida de Código Hash (PDFs)</div>
+            <div class="card-title">Validação de Documentos PDF (Código Hash)</div>
           </div>
-          <p style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">
-            Todo PDF emitido pela Intranet gera um código SHA-256 único salvo para auditoria. Informe o código abaixo para validar autenticidade:
+          <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">
+            Todo documento PDF emitido pela Intranet gera um código SHA-256 consultável. Insira o código abaixo para verificar autenticidade:
           </p>
           <div style="display:flex; gap:8px; margin-bottom:12px;">
             <input type="text" class="form-control" id="dash-hash-input" placeholder="Ex: GCM-VAL-2026-...">
-            <button class="btn btn-primary" id="dash-hash-btn">Validar</button>
+            <button class="btn btn-primary" id="dash-hash-btn">Consultar</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -925,7 +988,7 @@
                           <td>${esc(h.emitidoEm)}</td>
                         </tr>
                       `).join('')
-                    : '<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Emita qualquer PDF nos módulos para registrar seu código Hash aqui.</td></tr>'
+                    : '<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Nenhum PDF emitido ainda.</td></tr>'
                 }
               </tbody>
             </table>
@@ -940,49 +1003,56 @@
   }
 
   // =========================================================================
-  // 2. GABINETE DE COMANDO (SEPARADO EM PASTAS/SUB-ABAS)
+  // 2. GABINETE DE COMANDO (ESTRUTURA EM ABAS / PASTAS)
   // =========================================================================
   function renderComando(root) {
     root.innerHTML = `
       <div class="folder-tabs">
-        <button class="folder-tab" data-subtab="painel">📊 Painel Executivo</button>
-        <button class="folder-tab" data-subtab="portarias">📜 Portarias & Atos (${db.comando.portarias.length})</button>
-        <button class="folder-tab" data-subtab="despachos">✉️ Despachos & Ofícios (${db.comando.despachos.length})</button>
-        <button class="folder-tab" data-subtab="agenda">📅 Agenda Oficial (${db.comando.agenda.length})</button>
+        <button class="folder-tab" data-subtab="painel">Resumo Gerencial</button>
+        <button class="folder-tab" data-subtab="portarias">Portarias e Atos <span class="tab-count">${db.comando.portarias.length}</span></button>
+        <button class="folder-tab" data-subtab="despachos">Despachos e Ofícios <span class="tab-count">${db.comando.despachos.length}</span></button>
+        <button class="folder-tab" data-subtab="agenda">Agenda Oficial <span class="tab-count">${db.comando.agenda.length}</span></button>
       </div>
 
       <!-- Painel -->
       <div class="subtab-pane" data-pane="painel">
         <div class="kpi-grid">
           <div class="kpi-card"><span class="kpi-label">Portarias Vigentes</span><span class="kpi-value">${db.comando.portarias.length}</span></div>
-          <div class="kpi-card info"><span class="kpi-label">Despachos & Ofícios</span><span class="kpi-value">${db.comando.despachos.length}</span></div>
-          <div class="kpi-card success"><span class="kpi-label">Efetivo Ativo</span><span class="kpi-value">${db.rh.efetivo.filter((o) => o.status === 'Ativo').length}</span></div>
-          <div class="kpi-card warning"><span class="kpi-label">Processos Corregedoria</span><span class="kpi-value">${db.corregedoria.procedimentos.length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Despachos e Ofícios</span><span class="kpi-value">${db.comando.despachos.length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Efetivo Ativo</span><span class="kpi-value">${db.rh.efetivo.filter((o) => o.status === 'Ativo').length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Extras Aprovados/Mês</span><span class="kpi-value">${db.rh.extras.filter((x) => x.status === 'Aprovado' || x.status === 'Realizado').length}</span></div>
         </div>
         <div class="card">
           <div class="card-header">
-            <div class="card-title">📋 Relatório Consolidado do Comando</div>
-            <button class="btn btn-sm btn-primary" id="btn-cmd-relatorio-pdf">🖨️ Emitir Relatório Gerencial (PDF + Hash)</button>
+            <div class="card-title">Relatório Gerencial Consolidado</div>
+            <button class="btn btn-sm btn-primary" id="btn-cmd-relatorio-pdf">Emitir Relatório em PDF (com Hash)</button>
           </div>
-          <p style="color:var(--text-secondary);">Gere a síntese oficial contendo indicadores de efetivo, armamento, patrimônio, ouvidoria e corregedoria com autenticação digital SHA-256.</p>
+          <p style="color:var(--text-secondary);">Emite documento oficial consolidando efetivo, horas extras, armamento, patrimônio, ouvidoria e corregedoria com autenticação digital SHA-256.</p>
         </div>
       </div>
 
       <!-- Portarias -->
       <div class="subtab-pane" data-pane="portarias">
         <div class="card">
-          <div class="card-header"><div class="card-title">📜 Nova Portaria / Ato Normativo</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Número da Portaria</label><input type="text" class="form-control" id="cmd-port-num" value="PORTARIA Nº ${String(db.comando.portarias.length + 1).padStart(3, '0')}/2026-CGCM"></div>
-            <div class="form-group"><label>Data</label><input type="date" class="form-control" id="cmd-port-data" value="${todayISO()}"></div>
-            <div class="form-group"><label>Status</label><select class="form-control" id="cmd-port-status"><option>Vigente</option><option>Rascunho</option><option>Revogada</option></select></div>
+          <div class="card-header">
+            <div class="card-title">Portarias e Atos Normativos</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-cmd-portaria">+ Nova Portaria</button>
           </div>
-          <div class="form-group"><label>Ementa / Título da Portaria</label><input type="text" class="form-control" id="cmd-port-titulo" placeholder="Ex: Dispõe sobre normas operacionais..."></div>
-          <div class="form-group"><label>Texto Oficial (Editor Completo)</label>${richEditorHTML('rte-cmd-portaria', 'Redija o texto completo da portaria com formatação, cores, negrito e listas...')}</div>
-          <button class="btn btn-primary" id="btn-save-portaria">💾 Salvar Portaria</button>
-        </div>
-        <div class="card">
-          <div class="card-header"><div class="card-title">📁 Portarias Registradas</div></div>
+          <div class="form-drawer ${state.drawers['drawer-cmd-portaria'] ? 'open' : ''}" id="drawer-cmd-portaria">
+            <div class="form-drawer-title">
+              <span>Redigir Nova Portaria</span>
+              <button class="btn btn-xs btn-ghost" data-toggle-drawer="drawer-cmd-portaria">Fechar</button>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Número da Portaria</label><input type="text" class="form-control" id="cmd-port-num" value="PORTARIA Nº ${String(db.comando.portarias.length + 1).padStart(3, '0')}/2026-CGCM"></div>
+              <div class="form-group"><label>Data</label><input type="date" class="form-control" id="cmd-port-data" value="${todayISO()}"></div>
+              <div class="form-group"><label>Status</label><select class="form-control" id="cmd-port-status"><option>Vigente</option><option>Rascunho</option><option>Revogada</option></select></div>
+            </div>
+            <div class="form-group"><label>Ementa / Título</label><input type="text" class="form-control" id="cmd-port-titulo" placeholder="Assunto da portaria"></div>
+            <div class="form-group"><label>Texto Oficial</label>${richEditorHTML('rte-cmd-portaria', 'Redija o texto completo da portaria...')}</div>
+            <button class="btn btn-primary" id="btn-save-portaria">Salvar Portaria</button>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead><tr><th>Número</th><th>Ementa</th><th>Data</th><th>Status</th><th>Ações</th></tr></thead>
@@ -992,10 +1062,10 @@
                     <td><strong>${esc(p.numero)}</strong></td>
                     <td>${esc(p.titulo)}</td>
                     <td>${fmtDate(p.data)}</td>
-                    <td><span class="badge ${p.status === 'Vigente' ? 'badge-success' : 'badge-neutral'}">${esc(p.status)}</span></td>
+                    <td><span class="badge ${p.status === 'Vigente' ? 'badge-success' : ''}">${esc(p.status)}</span></td>
                     <td style="white-space:nowrap;">
-                      <button class="btn btn-xs btn-primary" data-pdf-portaria="${p.id}">🖨️ PDF + Hash</button>
-                      <button class="btn btn-xs btn-danger" data-del-portaria="${p.id}">🗑️</button>
+                      <button class="btn btn-xs btn-primary" data-pdf-portaria="${p.id}">PDF + Hash</button>
+                      <button class="btn btn-xs btn-danger" data-del-portaria="${p.id}">Excluir</button>
                     </td>
                   </tr>
                 `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Nenhuma portaria cadastrada.</td></tr>'}
@@ -1008,19 +1078,26 @@
       <!-- Despachos e Ofícios -->
       <div class="subtab-pane" data-pane="despachos">
         <div class="card">
-          <div class="card-header"><div class="card-title">✉️ Novo Despacho / Ofício do Comando</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Tipo</label><select class="form-control" id="cmd-desp-tipo"><option>Ofício</option><option>Despacho Decisório</option><option>Circular</option><option>Nota Técnica</option></select></div>
-            <div class="form-group"><label>Número</label><input type="text" class="form-control" id="cmd-desp-num" value="OFÍCIO Nº ${String(db.comando.despachos.length + 13).padStart(3, '0')}/2026-CGCM"></div>
-            <div class="form-group"><label>Destinatário</label><input type="text" class="form-control" id="cmd-desp-dest" placeholder="Ex: Gabinete do Prefeito / Secretaria / Inspetoria"></div>
-            <div class="form-group"><label>Data</label><input type="date" class="form-control" id="cmd-desp-data" value="${todayISO()}"></div>
+          <div class="card-header">
+            <div class="card-title">Despachos, Ofícios e Notas Técnicas</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-cmd-despacho">+ Novo Expediente</button>
           </div>
-          <div class="form-group"><label>Assunto</label><input type="text" class="form-control" id="cmd-desp-assunto" placeholder="Resumo do objeto do ofício ou despacho"></div>
-          <div class="form-group"><label>Conteúdo (Editor Completo)</label>${richEditorHTML('rte-cmd-despacho', 'Escreva o corpo completo do ofício ou despacho...')}</div>
-          <button class="btn btn-primary" id="btn-save-despacho">💾 Registrar Documento</button>
-        </div>
-        <div class="card">
-          <div class="card-header"><div class="card-title">📁 Expedientes Emitidos</div></div>
+          <div class="form-drawer ${state.drawers['drawer-cmd-despacho'] ? 'open' : ''}" id="drawer-cmd-despacho">
+            <div class="form-drawer-title">
+              <span>Emitir Novo Expediente</span>
+              <button class="btn btn-xs btn-ghost" data-toggle-drawer="drawer-cmd-despacho">Fechar</button>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Tipo</label><select class="form-control" id="cmd-desp-tipo"><option>Ofício</option><option>Despacho Decisório</option><option>Circular</option><option>Nota Técnica</option></select></div>
+              <div class="form-group"><label>Número</label><input type="text" class="form-control" id="cmd-desp-num" value="OFÍCIO Nº ${String(db.comando.despachos.length + 13).padStart(3, '0')}/2026-CGCM"></div>
+              <div class="form-group"><label>Destinatário</label><input type="text" class="form-control" id="cmd-desp-dest" placeholder="Órgão ou setor destinatário"></div>
+              <div class="form-group"><label>Data</label><input type="date" class="form-control" id="cmd-desp-data" value="${todayISO()}"></div>
+            </div>
+            <div class="form-group"><label>Assunto</label><input type="text" class="form-control" id="cmd-desp-assunto" placeholder="Objeto do expediente"></div>
+            <div class="form-group"><label>Conteúdo</label>${richEditorHTML('rte-cmd-despacho', 'Escreva o corpo do documento...')}</div>
+            <button class="btn btn-primary" id="btn-save-despacho">Salvar Expediente</button>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead><tr><th>Número</th><th>Tipo</th><th>Destinatário</th><th>Assunto</th><th>Data</th><th>Ações</th></tr></thead>
@@ -1033,8 +1110,8 @@
                     <td>${esc(d.assunto)}</td>
                     <td>${fmtDate(d.data)}</td>
                     <td style="white-space:nowrap;">
-                      <button class="btn btn-xs btn-primary" data-pdf-despacho="${d.id}">🖨️ PDF + Hash</button>
-                      <button class="btn btn-xs btn-danger" data-del-despacho="${d.id}">🗑️</button>
+                      <button class="btn btn-xs btn-primary" data-pdf-despacho="${d.id}">PDF + Hash</button>
+                      <button class="btn btn-xs btn-danger" data-del-despacho="${d.id}">Excluir</button>
                     </td>
                   </tr>
                 `).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Nenhum expediente registrado.</td></tr>'}
@@ -1047,17 +1124,20 @@
       <!-- Agenda -->
       <div class="subtab-pane" data-pane="agenda">
         <div class="card">
-          <div class="card-header"><div class="card-title">📅 Agendar Compromisso Oficial</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Data</label><input type="date" class="form-control" id="cmd-ag-data" value="${todayISO()}"></div>
-            <div class="form-group"><label>Horário</label><input type="time" class="form-control" id="cmd-ag-hora" value="09:00"></div>
-            <div class="form-group"><label>Local</label><input type="text" class="form-control" id="cmd-ag-local" placeholder="Ex: Prefeitura / Sede GCM"></div>
-            <div class="form-group"><label>Status</label><select class="form-control" id="cmd-ag-status"><option>Confirmada</option><option>Pendente</option><option>Concluída</option></select></div>
+          <div class="card-header">
+            <div class="card-title">Agenda Oficial do Comando</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-cmd-agenda">+ Novo Compromisso</button>
           </div>
-          <div class="form-group"><label>Pauta / Compromisso</label><input type="text" class="form-control" id="cmd-ag-titulo" placeholder="Descrição da reunião ou evento oficial"></div>
-          <button class="btn btn-primary" id="btn-save-agenda">➕ Adicionar à Agenda</button>
-        </div>
-        <div class="card">
+          <div class="form-drawer ${state.drawers['drawer-cmd-agenda'] ? 'open' : ''}" id="drawer-cmd-agenda">
+            <div class="form-row">
+              <div class="form-group"><label>Data</label><input type="date" class="form-control" id="cmd-ag-data" value="${todayISO()}"></div>
+              <div class="form-group"><label>Horário</label><input type="time" class="form-control" id="cmd-ag-hora" value="09:00"></div>
+              <div class="form-group"><label>Local</label><input type="text" class="form-control" id="cmd-ag-local" placeholder="Local da reunião"></div>
+              <div class="form-group"><label>Status</label><select class="form-control" id="cmd-ag-status"><option>Confirmada</option><option>Pendente</option><option>Concluída</option></select></div>
+            </div>
+            <div class="form-group"><label>Pauta / Compromisso</label><input type="text" class="form-control" id="cmd-ag-titulo" placeholder="Descrição do compromisso"></div>
+            <button class="btn btn-primary" id="btn-save-agenda">Adicionar à Agenda</button>
+          </div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Data / Hora</th><th>Compromisso</th><th>Local</th><th>Status</th><th>Ação</th></tr></thead>
@@ -1068,9 +1148,9 @@
                     <td><strong>${esc(a.titulo)}</strong></td>
                     <td>${esc(a.local)}</td>
                     <td><span class="badge badge-info">${esc(a.status)}</span></td>
-                    <td><button class="btn btn-xs btn-danger" data-del-agenda="${a.id}">🗑️</button></td>
+                    <td><button class="btn btn-xs btn-danger" data-del-agenda="${a.id}">Excluir</button></td>
                   </tr>
-                `).join('')}
+                `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Sem compromissos agendados.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -1079,6 +1159,7 @@
     `;
 
     bindFolderTabs('comando', root);
+    bindDrawers(root);
     bindRichEditors(root);
 
     $('#btn-cmd-relatorio-pdf').addEventListener('click', () => {
@@ -1086,12 +1167,12 @@
         <p>Síntese gerencial emitida pelo Gabinete de Comando da Guarda Civil Municipal de Valparaíso de Goiás.</p>
         <table style="width:100%; border-collapse:collapse; margin-top:12px;" border="1" cellpadding="6">
           <tr><td><strong>Efetivo Cadastrado no RH</strong></td><td>${db.rh.efetivo.length} servidores</td></tr>
-          <tr><td><strong>Armamento / Equipamentos no Arsenal</strong></td><td>${db.armamento.arsenal.length} itens cadastrados</td></tr>
+          <tr><td><strong>Plantões Extras Registrados</strong></td><td>${db.rh.extras.length} solicitação(ões)</td></tr>
+          <tr><td><strong>Armamento / Equipamentos no Arsenal</strong></td><td>${db.armamento.arsenal.length} itens</td></tr>
           <tr><td><strong>Cautelas Abertas no Momento</strong></td><td>${db.armamento.cautelas.filter((c) => c.status === 'Aberta').length}</td></tr>
           <tr><td><strong>Bens Patrimoniais Tombados</strong></td><td>${db.patrimonio.bens.length} itens</td></tr>
-          <tr><td><strong>Manifestações de Ouvidoria</strong></td><td>${ouvidoria.length} registros (${ouvidoria.filter((o) => o.status === 'Nova').length} novas)</td></tr>
+          <tr><td><strong>Manifestações de Ouvidoria</strong></td><td>${ouvidoria.length} registros</td></tr>
           <tr><td><strong>Procedimentos na Corregedoria</strong></td><td>${db.corregedoria.procedimentos.length} procedimentos</td></tr>
-          <tr><td><strong>Notícias Publicadas no Portal Público</strong></td><td>${noticias.filter((n) => n.status === 'Publicado').length} matérias</td></tr>
         </table>
       `;
       generatePDFWithHash({
@@ -1115,8 +1196,9 @@
         status: $('#cmd-port-status').value,
         conteudo
       });
+      state.drawers['drawer-cmd-portaria'] = false;
       saveDB();
-      toast('Portaria salva com sucesso!', 'success');
+      toast('Portaria salva com sucesso.', 'success');
       renderCurrentModule();
     });
 
@@ -1157,8 +1239,9 @@
         status: 'Emitido',
         conteudo
       });
+      state.drawers['drawer-cmd-despacho'] = false;
       saveDB();
-      toast('Expediente salvo com sucesso!', 'success');
+      toast('Expediente registrado.', 'success');
       renderCurrentModule();
     });
 
@@ -1196,8 +1279,9 @@
         status: $('#cmd-ag-status').value,
         titulo
       });
+      state.drawers['drawer-cmd-agenda'] = false;
       saveDB();
-      toast('Compromisso agendado!', 'success');
+      toast('Compromisso agendado.', 'success');
       renderCurrentModule();
     });
 
@@ -1211,30 +1295,34 @@
   }
 
   // =========================================================================
-  // 3. GABINETE DE SUBCOMANDO (ABA DEDICADA COM SUB-PASTAS)
+  // 3. GABINETE DE SUBCOMANDO
   // =========================================================================
   function renderSubcomando(root) {
     const plantoes = ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Administrativo'];
     root.innerHTML = `
       <div class="folder-tabs">
-        <button class="folder-tab" data-subtab="diretrizes">📋 Diretrizes Operacionais (${db.subcomando.diretrizes.length})</button>
-        <button class="folder-tab" data-subtab="plantoes">🧭 Supervisão de Plantões</button>
-        <button class="folder-tab" data-subtab="memorandos">🗂️ Memorandos & Demandas (${db.subcomando.memorandos.length})</button>
+        <button class="folder-tab" data-subtab="diretrizes">Diretrizes Operacionais <span class="tab-count">${db.subcomando.diretrizes.length}</span></button>
+        <button class="folder-tab" data-subtab="plantoes">Supervisão de Plantões</button>
+        <button class="folder-tab" data-subtab="memorandos">Memorandos Internos <span class="tab-count">${db.subcomando.memorandos.length}</span></button>
       </div>
 
       <div class="subtab-pane" data-pane="diretrizes">
         <div class="card">
-          <div class="card-header"><div class="card-title">📋 Emitir Nova Diretriz do Subcomando</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Número</label><input type="text" class="form-control" id="sub-dir-num" value="DIRETRIZ OP Nº ${String(db.subcomando.diretrizes.length + 5).padStart(3, '0')}/2026-SUBGCM"></div>
-            <div class="form-group"><label>Data</label><input type="date" class="form-control" id="sub-dir-data" value="${todayISO()}"></div>
-            <div class="form-group"><label>Prioridade</label><select class="form-control" id="sub-dir-prio"><option>Alta</option><option>Normal</option><option>Urgente</option></select></div>
+          <div class="card-header">
+            <div class="card-title">Diretrizes do Subcomando</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-sub-dir">+ Nova Diretriz</button>
           </div>
-          <div class="form-group"><label>Título da Diretriz</label><input type="text" class="form-control" id="sub-dir-titulo" placeholder="Ex: Protocolo de conferência de viaturas e armamento"></div>
-          <div class="form-group"><label>Conteúdo (Editor Completo)</label>${richEditorHTML('rte-sub-dir', 'Detalhe a diretriz operacional...')}</div>
-          <button class="btn btn-primary" id="btn-save-subdir">💾 Salvar Diretriz</button>
-        </div>
-        <div class="card">
+          <div class="form-drawer ${state.drawers['drawer-sub-dir'] ? 'open' : ''}" id="drawer-sub-dir">
+            <div class="form-row">
+              <div class="form-group"><label>Número</label><input type="text" class="form-control" id="sub-dir-num" value="DIRETRIZ OP Nº ${String(db.subcomando.diretrizes.length + 5).padStart(3, '0')}/2026-SUBGCM"></div>
+              <div class="form-group"><label>Data</label><input type="date" class="form-control" id="sub-dir-data" value="${todayISO()}"></div>
+              <div class="form-group"><label>Prioridade</label><select class="form-control" id="sub-dir-prio"><option>Alta</option><option>Normal</option><option>Urgente</option></select></div>
+            </div>
+            <div class="form-group"><label>Título</label><input type="text" class="form-control" id="sub-dir-titulo" placeholder="Título da diretriz operacional"></div>
+            <div class="form-group"><label>Conteúdo</label>${richEditorHTML('rte-sub-dir', 'Detalhe a diretriz operacional...')}</div>
+            <button class="btn btn-primary" id="btn-save-subdir">Salvar Diretriz</button>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead><tr><th>Número</th><th>Título</th><th>Data</th><th>Prioridade</th><th>Ações</th></tr></thead>
@@ -1246,8 +1334,8 @@
                     <td>${fmtDate(d.data)}</td>
                     <td><span class="badge ${d.prioridade === 'Urgente' ? 'badge-danger' : 'badge-warning'}">${esc(d.prioridade)}</span></td>
                     <td style="white-space:nowrap;">
-                      <button class="btn btn-xs btn-primary" data-pdf-subdir="${d.id}">🖨️ PDF + Hash</button>
-                      <button class="btn btn-xs btn-danger" data-del-subdir="${d.id}">🗑️</button>
+                      <button class="btn btn-xs btn-primary" data-pdf-subdir="${d.id}">PDF + Hash</button>
+                      <button class="btn btn-xs btn-danger" data-del-subdir="${d.id}">Excluir</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -1259,22 +1347,24 @@
 
       <div class="subtab-pane" data-pane="plantoes">
         <div class="card">
-          <div class="card-header"><div class="card-title">🧭 Quadro de Efetivo e Cautelas por Plantão</div></div>
+          <div class="card-header"><div class="card-title">Quadro Consolidado por Plantão</div></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Plantão / Equipe</th><th>Efetivo Cadastrado (RH)</th><th>Cautelas Abertas</th><th>Atestados Ativos</th><th>Ação</th></tr></thead>
+              <thead><tr><th>Plantão / Equipe</th><th>Efetivo (RH)</th><th>Cautelas Abertas</th><th>Extras Aprovados</th><th>Atestados Ativos</th><th>Acesso</th></tr></thead>
               <tbody>
                 ${plantoes.map((pl) => {
                   const eff = db.rh.efetivo.filter((o) => o.plantao === pl);
                   const caut = db.armamento.cautelas.filter((c) => c.plantao === pl && c.status === 'Aberta');
+                  const ext = db.rh.extras.filter((x) => x.plantaoDestino === pl && (x.status === 'Aprovado' || x.status === 'Solicitado'));
                   const atest = db.rh.atestados.filter((a) => eff.some((e) => e.matricula === a.matricula) && (daysUntil(a.retorno) ?? -1) >= 0);
                   return `
                     <tr>
                       <td><strong>Plantão ${pl}</strong></td>
                       <td>${eff.length} servidor(es)</td>
-                      <td><span class="badge ${caut.length ? 'badge-info' : 'badge-neutral'}">${caut.length} aberta(s)</span></td>
+                      <td><span class="badge ${caut.length ? 'badge-info' : ''}">${caut.length} aberta(s)</span></td>
+                      <td><span class="badge ${ext.length ? 'badge-info' : ''}">${ext.length} extra(s)</span></td>
                       <td><span class="badge ${atest.length ? 'badge-warning' : 'badge-success'}">${atest.length} afastado(s)</span></td>
-                      <td><button class="btn btn-xs btn-primary" onclick="window.__goModule('armamento','plantao')">Abrir Cautelas</button></td>
+                      <td><button class="btn btn-xs btn-primary" onclick="window.__goModule('armamento','plantao')">Cautelas</button></td>
                     </tr>
                   `;
                 }).join('')}
@@ -1286,18 +1376,22 @@
 
       <div class="subtab-pane" data-pane="memorandos">
         <div class="card">
-          <div class="card-header"><div class="card-title">🗂️ Novo Memorando Interno</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Número</label><input type="text" class="form-control" id="sub-mem-num" value="MEMO Nº ${String(db.subcomando.memorandos.length + 9).padStart(3, '0')}/2026-SUBGCM"></div>
-            <div class="form-group"><label>Setor Destino</label><input type="text" class="form-control" id="sub-mem-dest" placeholder="Ex: Inspetoria / RH / Armamento"></div>
-            <div class="form-group"><label>Data</label><input type="date" class="form-control" id="sub-mem-data" value="${todayISO()}"></div>
-            <div class="form-group"><label>Status</label><select class="form-control" id="sub-mem-status"><option>Em Andamento</option><option>Concluído</option><option>Urgente</option></select></div>
+          <div class="card-header">
+            <div class="card-title">Memorandos Internos</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-sub-mem">+ Novo Memorando</button>
           </div>
-          <div class="form-group"><label>Assunto</label><input type="text" class="form-control" id="sub-mem-assunto" placeholder="Assunto do memorando"></div>
-          <div class="form-group"><label>Texto Completo (Editor Completo)</label>${richEditorHTML('rte-sub-mem', 'Escreva o memorando...')}</div>
-          <button class="btn btn-primary" id="btn-save-submem">💾 Salvar Memorando</button>
-        </div>
-        <div class="card">
+          <div class="form-drawer ${state.drawers['drawer-sub-mem'] ? 'open' : ''}" id="drawer-sub-mem">
+            <div class="form-row">
+              <div class="form-group"><label>Número</label><input type="text" class="form-control" id="sub-mem-num" value="MEMO Nº ${String(db.subcomando.memorandos.length + 9).padStart(3, '0')}/2026-SUBGCM"></div>
+              <div class="form-group"><label>Setor Destino</label><input type="text" class="form-control" id="sub-mem-dest" placeholder="Inspetoria / RH / Armamento"></div>
+              <div class="form-group"><label>Data</label><input type="date" class="form-control" id="sub-mem-data" value="${todayISO()}"></div>
+              <div class="form-group"><label>Status</label><select class="form-control" id="sub-mem-status"><option>Em Andamento</option><option>Concluído</option><option>Urgente</option></select></div>
+            </div>
+            <div class="form-group"><label>Assunto</label><input type="text" class="form-control" id="sub-mem-assunto" placeholder="Assunto do memorando"></div>
+            <div class="form-group"><label>Texto Completo</label>${richEditorHTML('rte-sub-mem', 'Escreva o memorando...')}</div>
+            <button class="btn btn-primary" id="btn-save-submem">Salvar Memorando</button>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead><tr><th>Número</th><th>Destino</th><th>Assunto</th><th>Data</th><th>Status</th><th>Ações</th></tr></thead>
@@ -1310,8 +1404,8 @@
                     <td>${fmtDate(m.data)}</td>
                     <td><span class="badge badge-info">${esc(m.status)}</span></td>
                     <td style="white-space:nowrap;">
-                      <button class="btn btn-xs btn-primary" data-pdf-submem="${m.id}">🖨️ PDF + Hash</button>
-                      <button class="btn btn-xs btn-danger" data-del-submem="${m.id}">🗑️</button>
+                      <button class="btn btn-xs btn-primary" data-pdf-submem="${m.id}">PDF + Hash</button>
+                      <button class="btn btn-xs btn-danger" data-del-submem="${m.id}">Excluir</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -1323,6 +1417,7 @@
     `;
 
     bindFolderTabs('subcomando', root);
+    bindDrawers(root);
     bindRichEditors(root);
 
     $('#btn-save-subdir').addEventListener('click', () => {
@@ -1337,8 +1432,9 @@
         prioridade: $('#sub-dir-prio').value,
         conteudo
       });
+      state.drawers['drawer-sub-dir'] = false;
       saveDB();
-      toast('Diretriz registrada!', 'success');
+      toast('Diretriz registrada.', 'success');
       renderCurrentModule();
     });
 
@@ -1378,8 +1474,9 @@
         status: $('#sub-mem-status').value,
         conteudo
       });
+      state.drawers['drawer-sub-mem'] = false;
       saveDB();
-      toast('Memorando salvo!', 'success');
+      toast('Memorando salvo.', 'success');
       renderCurrentModule();
     });
 
@@ -1408,103 +1505,231 @@
   }
 
   // =========================================================================
-  // 4. RH E EFETIVO DE CARREIRA (FOTOS INDIVIDUAIS + ATESTADOS + TOXICOLÓGICO PDF)
+  // 4. RH E EFETIVO DE CARREIRA (FOTOS + SISTEMA DE EXTRA + ATESTADOS + TOXICOLÓGICO PDF)
   // =========================================================================
   function renderRH(root) {
     const editing = state.editingOfficerId ? db.rh.efetivo.find((o) => o.id === state.editingOfficerId) : null;
+    const ym = currentMonthPrefix();
+    const extrasSolic = db.rh.extras.filter((x) => x.status === 'Solicitado').length;
+    const extrasAprovHoras = db.rh.extras
+      .filter((x) => String(x.data || '').startsWith(ym) && (x.status === 'Aprovado' || x.status === 'Realizado'))
+      .reduce((acc, x) => acc + Number(x.horas || 0), 0);
+
     root.innerHTML = `
       <div class="folder-tabs">
-        <button class="folder-tab" data-subtab="efetivo">🪪 Efetivo & Fichas com Foto (${db.rh.efetivo.length})</button>
-        <button class="folder-tab" data-subtab="atestados">🩺 Atestados Médicos (${db.rh.atestados.length})</button>
-        <button class="folder-tab" data-subtab="toxicologico">🧪 Toxicológico (PDF Anexado) (${db.rh.toxicologicos.length})</button>
-        <button class="folder-tab" data-subtab="historico">📆 Férias, Licenças & Histórico (${db.rh.historico.length})</button>
+        <button class="folder-tab" data-subtab="efetivo">Efetivo e Fichas <span class="tab-count">${db.rh.efetivo.length}</span></button>
+        <button class="folder-tab" data-subtab="extras">Plantão Extra / Horas Extras <span class="tab-count">${db.rh.extras.length}</span></button>
+        <button class="folder-tab" data-subtab="atestados">Atestados Médicos <span class="tab-count">${db.rh.atestados.length}</span></button>
+        <button class="folder-tab" data-subtab="toxicologico">Toxicológico (PDF) <span class="tab-count">${db.rh.toxicologicos.length}</span></button>
+        <button class="folder-tab" data-subtab="historico">Férias e Histórico <span class="tab-count">${db.rh.historico.length}</span></button>
       </div>
 
       <!-- SUB-ABA 1: EFETIVO COM FOTO -->
       <div class="subtab-pane" data-pane="efetivo">
         <div class="card">
           <div class="card-header">
-            <div class="card-title">${editing ? '✏️ Editar Servidor: ' + esc(editing.nome) : '➕ Cadastrar Novo Servidor no Efetivo'}</div>
-            ${editing ? '<button class="btn btn-xs btn-ghost" id="btn-rh-cancel-edit">Cancelar Edição</button>' : ''}
+            <div class="card-title">Efetivo Cadastrado</div>
+            <div class="filter-bar">
+              <input type="text" class="form-control" id="rh-search" placeholder="Buscar nome ou matrícula">
+              <select class="form-control" id="rh-filter-plantao">
+                <option value="">Todos os Plantões</option>
+                <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option><option>Administrativo</option><option>CCO</option>
+              </select>
+              <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-rh-efetivo">+ Cadastrar Servidor</button>
+            </div>
           </div>
-          <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start;">
-            <div>
-              <div class="photo-preview-box" id="rh-photo-preview">
-                ${editing && editing.foto ? `<img src="${editing.foto}" alt="Foto">` : 'Foto 3x4<br>do Servidor'}
+
+          <div class="form-drawer ${(editing || state.drawers['drawer-rh-efetivo']) ? 'open' : ''}" id="drawer-rh-efetivo">
+            <div class="form-drawer-title">
+              <span>${editing ? 'Editar Servidor: ' + esc(editing.nome) : 'Novo Cadastro no Efetivo'}</span>
+              <div>
+                ${editing ? '<button class="btn btn-xs btn-ghost" id="btn-rh-cancel-edit">Cancelar Edição</button>' : '<button class="btn btn-xs btn-ghost" data-toggle-drawer="drawer-rh-efetivo">Fechar</button>'}
               </div>
-              <label class="btn btn-xs btn-primary" style="margin-top:8px; width:96px; cursor:pointer;">
-                📷 Foto
-                <input type="file" id="rh-foto-input" accept="image/*" style="display:none;">
-              </label>
-              <input type="hidden" id="rh-foto-data" value="${editing && editing.foto ? editing.foto : ''}">
             </div>
-            <div style="flex:1; min-width:260px;">
-              <div class="form-row">
-                <div class="form-group"><label>Matrícula *</label><input type="text" class="form-control" id="rh-mat" value="${esc(editing?.matricula || '')}" placeholder="Ex: GCM-0051"></div>
-                <div class="form-group"><label>Nome Completo *</label><input type="text" class="form-control" id="rh-nome" value="${esc(editing?.nome || '')}" placeholder="Nome completo do servidor"></div>
-                <div class="form-group"><label>Nome de Guerra</label><input type="text" class="form-control" id="rh-guerra" value="${esc(editing?.guerra || '')}" placeholder="Ex: PEREIRA"></div>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start;">
+              <div>
+                <div class="photo-preview-box" id="rh-photo-preview">
+                  ${editing && editing.foto ? `<img src="${editing.foto}" alt="Foto">` : 'Foto 3x4'}
+                </div>
+                <label class="btn btn-xs btn-secondary" style="margin-top:7px; width:92px; cursor:pointer;">
+                  Enviar Foto
+                  <input type="file" id="rh-foto-input" accept="image/*" style="display:none;">
+                </label>
+                <input type="hidden" id="rh-foto-data" value="${editing && editing.foto ? editing.foto : ''}">
               </div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label>Cargo / Graduação</label>
-                  <select class="form-control" id="rh-grad">
-                    ${['GCM 3ª Classe', 'GCM 2ª Classe', 'GCM 1ª Classe', 'Subinspetor', 'Inspetor', 'Subcomandante', 'Comandante'].map((g) => `<option ${editing?.graduacao === g ? 'selected' : ''}>${g}</option>`).join('')}
-                  </select>
+              <div style="flex:1; min-width:260px;">
+                <div class="form-row">
+                  <div class="form-group"><label>Matrícula *</label><input type="text" class="form-control" id="rh-mat" value="${esc(editing?.matricula || '')}" placeholder="Ex: GCM-0051"></div>
+                  <div class="form-group"><label>Nome Completo *</label><input type="text" class="form-control" id="rh-nome" value="${esc(editing?.nome || '')}" placeholder="Nome completo"></div>
+                  <div class="form-group"><label>Nome de Guerra</label><input type="text" class="form-control" id="rh-guerra" value="${esc(editing?.guerra || '')}" placeholder="Ex: PEREIRA"></div>
                 </div>
-                <div class="form-group">
-                  <label>Plantão / Lotação</label>
-                  <select class="form-control" id="rh-plantao">
-                    ${['Alfa', 'Bravo', 'Charlie', 'Delta', 'Administrativo', 'CCO'].map((p) => `<option ${editing?.plantao === p ? 'selected' : ''}>${p}</option>`).join('')}
-                  </select>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Cargo / Graduação</label>
+                    <select class="form-control" id="rh-grad">
+                      ${['GCM 3ª Classe', 'GCM 2ª Classe', 'GCM 1ª Classe', 'Subinspetor', 'Inspetor', 'Subcomandante', 'Comandante'].map((g) => `<option ${editing?.graduacao === g ? 'selected' : ''}>${g}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Plantão / Lotação</label>
+                    <select class="form-control" id="rh-plantao">
+                      ${['Alfa', 'Bravo', 'Charlie', 'Delta', 'Administrativo', 'CCO'].map((p) => `<option ${editing?.plantao === p ? 'selected' : ''}>${p}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="form-group"><label>Telefone</label><input type="text" class="form-control" id="rh-tel" value="${esc(editing?.telefone || '')}" placeholder="(61) 99999-0000"></div>
+                  <div class="form-group"><label>Data de Admissão</label><input type="date" class="form-control" id="rh-adm" value="${esc(editing?.admissao || todayISO())}"></div>
+                  <div class="form-group">
+                    <label>Situação</label>
+                    <select class="form-control" id="rh-status">
+                      ${['Ativo', 'Afastado (Atestado)', 'Férias', 'Licença', 'Suspenso'].map((s) => `<option ${editing?.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    </select>
+                  </div>
                 </div>
-                <div class="form-group"><label>Telefone</label><input type="text" class="form-control" id="rh-tel" value="${esc(editing?.telefone || '')}" placeholder="(61) 99999-0000"></div>
-                <div class="form-group"><label>Data de Admissão</label><input type="date" class="form-control" id="rh-adm" value="${esc(editing?.admissao || todayISO())}"></div>
-                <div class="form-group">
-                  <label>Situação</label>
-                  <select class="form-control" id="rh-status">
-                    ${['Ativo', 'Afastado (Atestado)', 'Férias', 'Licença', 'Suspenso'].map((s) => `<option ${editing?.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-                  </select>
-                </div>
+                <button class="btn btn-primary" id="btn-save-officer">${editing ? 'Atualizar Servidor' : 'Salvar no Efetivo'}</button>
               </div>
-              <button class="btn btn-primary" id="btn-save-officer">💾 ${editing ? 'Atualizar Servidor' : 'Salvar no Efetivo'}</button>
             </div>
+          </div>
+
+          <div class="officer-grid" id="rh-officer-grid"></div>
+        </div>
+      </div>
+
+      <!-- SUB-ABA 2: SISTEMA DE PLANTÃO EXTRA / HORAS EXTRAS -->
+      <div class="subtab-pane" data-pane="extras">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Solicitações Pendentes</span>
+            <span class="kpi-value">${extrasSolic}</span>
+            <span class="kpi-sub">Aguardando aprovação da chefia/RH</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Horas Extras no Mês (${ym})</span>
+            <span class="kpi-value">${extrasAprovHoras}h</span>
+            <span class="kpi-sub">Soma de extras aprovados e realizados</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Teto Mensal por Servidor</span>
+            <span class="kpi-value">${db.rh.limiteMensalExtraHoras}h</span>
+            <span class="kpi-sub">Limite configurável pelo RH/Comando</span>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">👥 Efetivo Cadastrado</div>
-            <div class="filter-bar" style="margin:0;">
-              <input type="text" class="form-control" id="rh-search" placeholder="Buscar por nome ou matrícula...">
-              <select class="form-control" id="rh-filter-plantao">
-                <option value="">Todos os Plantões</option>
-                <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option><option>Administrativo</option><option>CCO</option>
-              </select>
+            <div class="card-title">Solicitações e Escala de Serviço Extraordinário (Extra)</div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <label style="font-size:12px; color:var(--text-secondary);">Teto/mês (h):</label>
+              <input type="number" min="6" max="200" class="form-control" id="ext-limit-input" value="${db.rh.limiteMensalExtraHoras}" style="width:74px;">
+              <button class="btn btn-sm" id="btn-pdf-folha-extras">Folha Mensal PDF + Hash</button>
+              <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-rh-extra">+ Solicitar / Lançar Extra</button>
             </div>
           </div>
-          <div class="officer-grid" id="rh-officer-grid"></div>
+
+          <div class="form-drawer ${state.drawers['drawer-rh-extra'] ? 'open' : ''}" id="drawer-rh-extra">
+            <div class="form-drawer-title">
+              <span>Registrar Solicitação ou Convocação de Serviço Extra</span>
+              <button class="btn btn-xs btn-ghost" data-toggle-drawer="drawer-rh-extra">Fechar</button>
+            </div>
+            <div id="ext-officer-balance"></div>
+            <div class="form-row">
+              <div class="form-group"><label>Servidor (Matrícula) *</label><select class="form-control" id="ext-mat">${officerOptionsHTML()}</select></div>
+              <div class="form-group"><label>Data do Extra *</label><input type="date" class="form-control" id="ext-data" value="${todayISO()}"></div>
+              <div class="form-group">
+                <label>Turno / Horário *</label>
+                <select class="form-control" id="ext-turno">
+                  <option>Diurno (07h às 19h)</option>
+                  <option>Noturno (19h às 07h)</option>
+                  <option>Manhã (07h às 13h)</option>
+                  <option>Tarde (13h às 19h)</option>
+                  <option>Plantão 24h (07h às 07h)</option>
+                  <option>Evento / Operação Especial</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Carga Horária (h) *</label><input type="number" min="2" max="24" class="form-control" id="ext-horas" value="12"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Modalidade</label>
+                <select class="form-control" id="ext-tipo">
+                  <option>Extra Voluntário (Serviço Extraordinário)</option>
+                  <option>Convocação de Comando</option>
+                  <option>Cobertura de Atestado / Falta</option>
+                  <option>Operação / Evento Municipal</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Plantão de Apoio</label>
+                <select class="form-control" id="ext-plantao">
+                  <option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option><option>Evento / Extra</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Local / Posto de Serviço</label><input type="text" class="form-control" id="ext-local" placeholder="Ex: Escolas, Praças, CCO, Evento"></div>
+            </div>
+            <div class="form-group"><label>Justificativa / Observação</label><textarea class="form-control" id="ext-just" placeholder="Informe disponibilidade voluntária ou necessidade operacional..."></textarea></div>
+            <button class="btn btn-primary" id="btn-save-extra">Registrar Solicitação de Extra</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Servidor (Matrícula)</th>
+                  <th>Data / Turno</th>
+                  <th>Horas / Acumulado Mês</th>
+                  <th>Modalidade / Local</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${db.rh.extras.map((x) => {
+                  const ymItem = String(x.data || '').slice(0, 7);
+                  const acum = getOfficerExtraHoursInMonth(x.matricula, ymItem);
+                  const stBadge = x.status === 'Realizado' ? 'badge-success' : x.status === 'Aprovado' ? 'badge-info' : x.status === 'Recusado' ? 'badge-danger' : 'badge-warning';
+                  return `
+                    <tr>
+                      <td><strong>${esc(officerLabel(x.matricula))}</strong><br><small style="color:var(--text-muted);">Apoio: Plantão ${esc(x.plantaoDestino)}</small></td>
+                      <td>${fmtDate(x.data)}<br><small style="color:var(--text-muted);">${esc(x.turno)}</small></td>
+                      <td><strong>${x.horas}h</strong><br><small style="color:var(--text-muted);">Mês: ${acum}h / ${db.rh.limiteMensalExtraHoras}h</small></td>
+                      <td>${esc(x.tipo)}<br><small style="color:var(--text-muted);">${esc(x.local || '-')}</small></td>
+                      <td><span class="badge ${stBadge}">${esc(x.status)}</span></td>
+                      <td style="white-space:nowrap;">
+                        ${x.status === 'Solicitado' ? `<button class="btn btn-xs btn-success" data-ext-status="${x.id}" data-new-st="Aprovado">Aprovar</button> <button class="btn btn-xs btn-danger" data-ext-status="${x.id}" data-new-st="Recusado">Recusar</button>` : ''}
+                        ${x.status === 'Aprovado' ? `<button class="btn btn-xs btn-success" data-ext-status="${x.id}" data-new-st="Realizado">Confirmar Cumprido</button>` : ''}
+                        <button class="btn btn-xs btn-primary" data-pdf-extra="${x.id}">PDF + Hash</button>
+                        <button class="btn btn-xs btn-danger" data-del-extra="${x.id}">Excluir</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Nenhuma solicitação de plantão extra registrada.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <!-- SUB-ABA 2: ATESTADOS MÉDICOS -->
+      <!-- SUB-ABA 3: ATESTADOS MÉDICOS -->
       <div class="subtab-pane" data-pane="atestados">
         <div class="card">
-          <div class="card-header"><div class="card-title">🩺 Registrar Atestado Médico / Afastamento</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Servidor (Matrícula) *</label><select class="form-control" id="at-mat">${officerOptionsHTML()}</select></div>
-            <div class="form-group"><label>Data de Início *</label><input type="date" class="form-control" id="at-inicio" value="${todayISO()}"></div>
-            <div class="form-group"><label>Qtd. de Dias *</label><input type="number" min="1" class="form-control" id="at-dias" value="2"></div>
-            <div class="form-group"><label>CID (Opcional)</label><input type="text" class="form-control" id="at-cid" placeholder="Ex: J06.9"></div>
+          <div class="card-header">
+            <div class="card-title">Controle de Atestados Médicos e Afastamentos</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-rh-atestado">+ Registrar Atestado</button>
           </div>
-          <div class="form-row">
-            <div class="form-group"><label>Médico / CRM / Unidade</label><input type="text" class="form-control" id="at-medico" placeholder="Nome do médico e CRM"></div>
-            <div class="form-group"><label>Anexar Atestado (PDF ou Imagem)</label><input type="file" class="form-control" id="at-file" accept=".pdf,image/*"></div>
+          <div class="form-drawer ${state.drawers['drawer-rh-atestado'] ? 'open' : ''}" id="drawer-rh-atestado">
+            <div class="form-row">
+              <div class="form-group"><label>Servidor (Matrícula) *</label><select class="form-control" id="at-mat">${officerOptionsHTML()}</select></div>
+              <div class="form-group"><label>Data de Início *</label><input type="date" class="form-control" id="at-inicio" value="${todayISO()}"></div>
+              <div class="form-group"><label>Dias *</label><input type="number" min="1" class="form-control" id="at-dias" value="2"></div>
+              <div class="form-group"><label>CID (Opcional)</label><input type="text" class="form-control" id="at-cid" placeholder="Ex: J06.9"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Médico / CRM</label><input type="text" class="form-control" id="at-medico" placeholder="Nome e CRM"></div>
+              <div class="form-group"><label>Anexo (PDF ou Imagem)</label><input type="file" class="form-control" id="at-file" accept=".pdf,image/*"></div>
+            </div>
+            <div class="form-group"><label>Observações</label><textarea class="form-control" id="at-obs" placeholder="Acompanhamento do RH"></textarea></div>
+            <button class="btn btn-primary" id="btn-save-atestado">Salvar Atestado</button>
           </div>
-          <div class="form-group"><label>Observações de Acompanhamento</label><textarea class="form-control" id="at-obs" placeholder="Detalhes do acompanhamento pelo RH..."></textarea></div>
-          <button class="btn btn-primary" id="btn-save-atestado">💾 Salvar Atestado</button>
-        </div>
 
-        <div class="card">
           <div class="table-wrap">
             <table>
               <thead><tr><th>Servidor</th><th>Período</th><th>Dias</th><th>CID / Médico</th><th>Anexo</th><th>Ações</th></tr></thead>
@@ -1514,11 +1739,11 @@
                     <td><strong>${esc(officerLabel(a.matricula))}</strong></td>
                     <td>${fmtDate(a.inicio)} até ${fmtDate(a.retorno)}</td>
                     <td><span class="badge badge-warning">${a.dias} dia(s)</span></td>
-                    <td>${esc(a.cid || '—')}<br><small style="color:var(--text-muted);">${esc(a.medico || '')}</small></td>
-                    <td>${a.arquivoData ? `<button class="btn btn-xs btn-info" data-view-file="${a.id}" data-file-src="atestado">📎 Ver Anexo</button>` : '<span class="badge badge-neutral">Sem anexo</span>'}</td>
+                    <td>${esc(a.cid || '-')}<br><small style="color:var(--text-muted);">${esc(a.medico || '')}</small></td>
+                    <td>${a.arquivoData ? `<button class="btn btn-xs" data-view-file="${a.id}">Ver Anexo</button>` : '<span class="badge">Sem anexo</span>'}</td>
                     <td style="white-space:nowrap;">
-                      <button class="btn btn-xs btn-primary" data-pdf-atestado="${a.id}">🖨️ PDF + Hash</button>
-                      <button class="btn btn-xs btn-danger" data-del-atestado="${a.id}">🗑️</button>
+                      <button class="btn btn-xs btn-primary" data-pdf-atestado="${a.id}">PDF + Hash</button>
+                      <button class="btn btn-xs btn-danger" data-del-atestado="${a.id}">Excluir</button>
                     </td>
                   </tr>
                 `).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Nenhum atestado médico registrado.</td></tr>'}
@@ -1528,31 +1753,27 @@
         </div>
       </div>
 
-      <!-- SUB-ABA 3: EXAME TOXICOLÓGICO EM PDF -->
+      <!-- SUB-ABA 4: TOXICOLÓGICO EM PDF -->
       <div class="subtab-pane" data-pane="toxicologico">
-        <div class="alert-box alert-info">
-          <div><strong>Obrigatório:</strong> O exame toxicológico deve ser anexado <strong>digitalizado em formato PDF</strong> vinculado à matrícula do servidor. Esse status é conferido automaticamente na aba de <strong>Armamento e Porte</strong>.</div>
-        </div>
         <div class="card">
-          <div class="card-header"><div class="card-title">🧪 Anexar Exame Toxicológico Digitalizado (PDF)</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Servidor (Matrícula) *</label><select class="form-control" id="tox-mat">${officerOptionsHTML()}</select></div>
-            <div class="form-group"><label>Laboratório Credenciado *</label><input type="text" class="form-control" id="tox-lab" placeholder="Ex: Lab. Pardini / DB Toxicologia"></div>
-            <div class="form-group"><label>Data da Coleta *</label><input type="date" class="form-control" id="tox-coleta" value="${todayISO()}"></div>
-            <div class="form-group"><label>Validade do Exame *</label><input type="date" class="form-control" id="tox-val" value="${addDaysISO(todayISO(), 730)}"></div>
+          <div class="card-header">
+            <div class="card-title">Exames Toxicológicos Digitalizados (PDF Obrigatório)</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-rh-tox">+ Anexar Toxicológico PDF</button>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Arquivo do Exame Toxicológico (Somente PDF) *</label>
-              <input type="file" class="form-control" id="tox-pdf-file" accept="application/pdf,.pdf">
+          <div class="form-drawer ${state.drawers['drawer-rh-tox'] ? 'open' : ''}" id="drawer-rh-tox">
+            <div class="form-row">
+              <div class="form-group"><label>Servidor (Matrícula) *</label><select class="form-control" id="tox-mat">${officerOptionsHTML()}</select></div>
+              <div class="form-group"><label>Laboratório Credenciado *</label><input type="text" class="form-control" id="tox-lab" placeholder="Nome do laboratório"></div>
+              <div class="form-group"><label>Data da Coleta *</label><input type="date" class="form-control" id="tox-coleta" value="${todayISO()}"></div>
+              <div class="form-group"><label>Validade *</label><input type="date" class="form-control" id="tox-val" value="${addDaysISO(todayISO(), 730)}"></div>
             </div>
-            <div class="form-group"><label>Observação / Nº do Laudo</label><input type="text" class="form-control" id="tox-obs" placeholder="Nº do laudo / cadeia de custódia"></div>
+            <div class="form-row">
+              <div class="form-group"><label>Arquivo PDF do Laudo *</label><input type="file" class="form-control" id="tox-pdf-file" accept="application/pdf,.pdf"></div>
+              <div class="form-group"><label>Nº do Laudo / Observação</label><input type="text" class="form-control" id="tox-obs" placeholder="Cadeia de custódia"></div>
+            </div>
+            <button class="btn btn-primary" id="btn-save-tox">Salvar Toxicológico com PDF</button>
           </div>
-          <button class="btn btn-primary" id="btn-save-tox">📤 Salvar Toxicológico com PDF</button>
-        </div>
 
-        <div class="card">
-          <div class="card-header"><div class="card-title">📁 Controle de Exames Toxicológicos</div></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Servidor</th><th>Laboratório</th><th>Coleta / Validade</th><th>Situação</th><th>PDF Digitalizado</th><th>Ações</th></tr></thead>
@@ -1565,14 +1786,10 @@
                       <td>${esc(t.laboratorio)}<br><small style="color:var(--text-muted);">${esc(t.observacao || '')}</small></td>
                       <td>Coleta: ${fmtDate(t.coleta)}<br>Validade: <strong>${fmtDate(t.validade)}</strong></td>
                       <td><span class="badge ${st.badge}">${esc(st.label)}</span></td>
-                      <td>
-                        ${t.arquivoData
-                          ? `<button class="btn btn-xs btn-success" data-view-tox="${t.id}">📄 Abrir PDF (${esc(t.arquivoNome || 'laudo.pdf')})</button>`
-                          : `<span class="badge badge-danger">Pendente de PDF</span>`}
-                      </td>
+                      <td>${t.arquivoData ? `<button class="btn btn-xs btn-success" data-view-tox="${t.id}">Abrir PDF (${esc(t.arquivoNome || 'laudo.pdf')})</button>` : '<span class="badge badge-danger">Pendente de PDF</span>'}</td>
                       <td style="white-space:nowrap;">
-                        <button class="btn btn-xs btn-primary" data-pdf-tox="${t.id}">🖨️ Certidão + Hash</button>
-                        <button class="btn btn-xs btn-danger" data-del-tox="${t.id}">🗑️</button>
+                        <button class="btn btn-xs btn-primary" data-pdf-tox="${t.id}">Certidão + Hash</button>
+                        <button class="btn btn-xs btn-danger" data-del-tox="${t.id}">Excluir</button>
                       </td>
                     </tr>
                   `;
@@ -1583,29 +1800,33 @@
         </div>
       </div>
 
-      <!-- SUB-ABA 4: FÉRIAS, LICENÇAS E HISTÓRICO -->
+      <!-- SUB-ABA 5: HISTÓRICO -->
       <div class="subtab-pane" data-pane="historico">
         <div class="card">
-          <div class="card-header"><div class="card-title">📆 Novo Registro de Acompanhamento Funcional</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Servidor (Matrícula) *</label><select class="form-control" id="hist-mat">${officerOptionsHTML()}</select></div>
-            <div class="form-group">
-              <label>Tipo de Evento</label>
-              <select class="form-control" id="hist-tipo">
-                <option>Férias Regulamentares</option>
-                <option>Licença Prêmio / Especial</option>
-                <option>Elogio Funcional</option>
-                <option>Progressão / Promoção</option>
-                <option>Transferência de Plantão</option>
-              </select>
-            </div>
-            <div class="form-group"><label>Data Início</label><input type="date" class="form-control" id="hist-ini" value="${todayISO()}"></div>
-            <div class="form-group"><label>Data Fim</label><input type="date" class="form-control" id="hist-fim" value="${addDaysISO(todayISO(), 30)}"></div>
+          <div class="card-header">
+            <div class="card-title">Férias, Licenças e Histórico Funcional</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-rh-hist">+ Novo Registro</button>
           </div>
-          <div class="form-group"><label>Descrição / Portaria / Detalhes</label><textarea class="form-control" id="hist-desc" placeholder="Detalhes do evento funcional..."></textarea></div>
-          <button class="btn btn-primary" id="btn-save-hist">💾 Registrar no Histórico</button>
-        </div>
-        <div class="card">
+          <div class="form-drawer ${state.drawers['drawer-rh-hist'] ? 'open' : ''}" id="drawer-rh-hist">
+            <div class="form-row">
+              <div class="form-group"><label>Servidor (Matrícula) *</label><select class="form-control" id="hist-mat">${officerOptionsHTML()}</select></div>
+              <div class="form-group">
+                <label>Tipo de Evento</label>
+                <select class="form-control" id="hist-tipo">
+                  <option>Férias Regulamentares</option>
+                  <option>Licença Prêmio / Especial</option>
+                  <option>Elogio Funcional</option>
+                  <option>Progressão / Promoção</option>
+                  <option>Transferência de Plantão</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Data Início</label><input type="date" class="form-control" id="hist-ini" value="${todayISO()}"></div>
+              <div class="form-group"><label>Data Fim</label><input type="date" class="form-control" id="hist-fim" value="${addDaysISO(todayISO(), 30)}"></div>
+            </div>
+            <div class="form-group"><label>Descrição / Portaria</label><textarea class="form-control" id="hist-desc" placeholder="Detalhes do registro funcional"></textarea></div>
+            <button class="btn btn-primary" id="btn-save-hist">Salvar no Histórico</button>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead><tr><th>Servidor</th><th>Tipo</th><th>Período</th><th>Detalhes</th><th>Ações</th></tr></thead>
@@ -1616,12 +1837,12 @@
                     <td><span class="badge badge-info">${esc(h.tipo)}</span></td>
                     <td>${fmtDate(h.inicio)} a ${fmtDate(h.fim)}</td>
                     <td>${esc(h.descricao)}</td>
-                    <td>
-                      <button class="btn btn-xs btn-primary" data-pdf-hist="${h.id}">🖨️ PDF + Hash</button>
-                      <button class="btn btn-xs btn-danger" data-del-hist="${h.id}">🗑️</button>
+                    <td style="white-space:nowrap;">
+                      <button class="btn btn-xs btn-primary" data-pdf-hist="${h.id}">PDF + Hash</button>
+                      <button class="btn btn-xs btn-danger" data-del-hist="${h.id}">Excluir</button>
                     </td>
                   </tr>
-                `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Nenhum registro funcional lançado ainda.</td></tr>'}
+                `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Nenhum registro funcional lançado.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -1630,8 +1851,9 @@
     `;
 
     bindFolderTabs('rh', root);
+    bindDrawers(root);
 
-    // Upload de foto do servidor com redimensionamento leve
+    // Foto
     $('#rh-foto-input').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1639,7 +1861,7 @@
         const dataUrl = await resizeImageFile(file, 320, 0.8);
         $('#rh-foto-data').value = dataUrl;
         $('#rh-photo-preview').innerHTML = `<img src="${dataUrl}" alt="Foto">`;
-        toast('Foto carregada! Clique em Salvar para gravar na ficha.', 'success');
+        toast('Foto carregada. Clique em Salvar para gravar na ficha.', 'success');
       } catch (err) {
         toast('Erro ao processar imagem.', 'danger');
       }
@@ -1648,6 +1870,7 @@
     if ($('#btn-rh-cancel-edit')) {
       $('#btn-rh-cancel-edit').addEventListener('click', () => {
         state.editingOfficerId = null;
+        state.drawers['drawer-rh-efetivo'] = false;
         renderCurrentModule();
       });
     }
@@ -1656,9 +1879,8 @@
       const matricula = $('#rh-mat').value.trim().toUpperCase();
       const nome = $('#rh-nome').value.trim();
       if (!matricula || !nome) return toast('Matrícula e Nome Completo são obrigatórios.', 'warning');
-
-      const duplicate = db.rh.efetivo.find((o) => o.matricula === matricula && o.id !== state.editingOfficerId);
-      if (duplicate) return toast('Já existe um servidor com esta matrícula.', 'danger');
+      const dup = db.rh.efetivo.find((o) => o.matricula === matricula && o.id !== state.editingOfficerId);
+      if (dup) return toast('Já existe um servidor com esta matrícula.', 'danger');
 
       const payload = {
         id: state.editingOfficerId || uid('SRV'),
@@ -1677,11 +1899,12 @@
         const idx = db.rh.efetivo.findIndex((o) => o.id === state.editingOfficerId);
         if (idx >= 0) db.rh.efetivo[idx] = payload;
         state.editingOfficerId = null;
-        toast('Ficha do servidor atualizada!', 'success');
+        toast('Ficha atualizada.', 'success');
       } else {
         db.rh.efetivo.push(payload);
-        toast('Servidor cadastrado no efetivo!', 'success');
+        toast('Servidor cadastrado no efetivo.', 'success');
       }
+      state.drawers['drawer-rh-efetivo'] = false;
       saveDB();
       renderCurrentModule();
     });
@@ -1696,11 +1919,12 @@
       });
       const grid = $('#rh-officer-grid');
       if (!list.length) {
-        grid.innerHTML = '<div class="empty-state">Nenhum servidor encontrado com os filtros aplicados.</div>';
+        grid.innerHTML = '<div class="empty-state">Nenhum servidor encontrado.</div>';
         return;
       }
       grid.innerHTML = list.map((o) => {
         const tox = getOfficerToxStatus(o.matricula);
+        const hExt = getOfficerExtraHoursInMonth(o.matricula);
         const initials = (o.guerra || o.nome).slice(0, 2).toUpperCase();
         return `
           <div class="officer-card">
@@ -1710,19 +1934,20 @@
               </div>
               <div class="officer-meta">
                 <h4>${esc(o.nome)}</h4>
-                <p><strong>${esc(o.matricula)}</strong> • QRA: ${esc(o.guerra || '—')}</p>
-                <p>${esc(o.graduacao)} • Plantão ${esc(o.plantao)}</p>
+                <p><strong>${esc(o.matricula)}</strong> | QRA: ${esc(o.guerra || '-')}</p>
+                <p>${esc(o.graduacao)} | Plantão ${esc(o.plantao)}</p>
                 <p>${esc(o.telefone || 'Sem telefone')}</p>
               </div>
             </div>
             <div class="officer-tags">
               <span class="badge ${o.status === 'Ativo' ? 'badge-success' : 'badge-warning'}">${esc(o.status)}</span>
               <span class="badge ${tox.badge}">Tox: ${esc(tox.label)}</span>
+              <span class="badge badge-info">Extras/Mês: ${hExt}h</span>
             </div>
             <div class="officer-actions">
-              <button class="btn btn-xs btn-primary" data-pdf-officer="${o.id}">🖨️ Ficha PDF + Hash</button>
-              <button class="btn btn-xs" data-edit-officer="${o.id}">✏️ Editar / Foto</button>
-              <button class="btn btn-xs btn-danger" data-del-officer="${o.id}">🗑️</button>
+              <button class="btn btn-xs btn-primary" data-pdf-officer="${o.id}">Ficha PDF + Hash</button>
+              <button class="btn btn-xs" data-edit-officer="${o.id}">Editar / Foto</button>
+              <button class="btn btn-xs btn-danger" data-del-officer="${o.id}">Excluir</button>
             </div>
           </div>
         `;
@@ -1731,6 +1956,7 @@
       $$('[data-edit-officer]', grid).forEach((b) => {
         b.addEventListener('click', () => {
           state.editingOfficerId = b.dataset.editOfficer;
+          state.drawers['drawer-rh-efetivo'] = true;
           renderCurrentModule();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
@@ -1738,7 +1964,7 @@
 
       $$('[data-del-officer]', grid).forEach((b) => {
         b.addEventListener('click', () => {
-          if (!confirm('Deseja remover este servidor do cadastro do RH?')) return;
+          if (!confirm('Remover este servidor do cadastro do RH?')) return;
           db.rh.efetivo = db.rh.efetivo.filter((x) => x.id !== b.dataset.delOfficer);
           saveDB();
           renderCurrentModule();
@@ -1750,26 +1976,26 @@
           const o = db.rh.efetivo.find((x) => x.id === b.dataset.pdfOfficer);
           if (!o) return;
           const tox = getOfficerToxStatus(o.matricula);
-          const atest = db.rh.atestados.filter((a) => a.matricula === o.matricula);
           const porte = db.armamento.portes.find((p) => p.matricula === o.matricula);
+          const hExt = getOfficerExtraHoursInMonth(o.matricula);
           const bodyHTML = `
             <div style="display:flex; gap:18px; align-items:flex-start; margin-bottom:14px;">
               ${o.foto ? `<img src="${o.foto}" style="width:95px; height:115px; object-fit:cover; border:1px solid #000;">` : '<div style="width:95px; height:115px; border:1px solid #000; display:flex; align-items:center; justify-content:center; font-size:9pt;">SEM FOTO</div>'}
               <table style="flex:1; border-collapse:collapse;" border="1" cellpadding="5">
                 <tr><td><strong>Matrícula:</strong> ${esc(o.matricula)}</td><td><strong>Nome de Guerra:</strong> ${esc(o.guerra)}</td></tr>
                 <tr><td colspan="2"><strong>Nome Completo:</strong> ${esc(o.nome)}</td></tr>
-                <tr><td><strong>Cargo/Graduação:</strong> ${esc(o.graduacao)}</td><td><strong>Plantão/Lotação:</strong> ${esc(o.plantao)}</td></tr>
+                <tr><td><strong>Cargo/Graduação:</strong> ${esc(o.graduacao)}</td><td><strong>Plantão:</strong> ${esc(o.plantao)}</td></tr>
                 <tr><td><strong>Admissão:</strong> ${fmtDate(o.admissao)}</td><td><strong>Situação:</strong> ${esc(o.status)}</td></tr>
-                <tr><td><strong>Exame Toxicológico:</strong> ${esc(tox.label)}</td><td><strong>Porte de Arma:</strong> ${porte ? esc(porte.numeroPorte + ' (val. ' + fmtDate(porte.validade) + ')') : 'Não cadastrado'}</td></tr>
+                <tr><td><strong>Exame Toxicológico:</strong> ${esc(tox.label)}</td><td><strong>Porte:</strong> ${porte ? esc(porte.numeroPorte) : 'Não cadastrado'}</td></tr>
+                <tr><td colspan="2"><strong>Horas Extras Aprovadas no Mês Atual:</strong> ${hExt}h / ${db.rh.limiteMensalExtraHoras}h</td></tr>
               </table>
             </div>
-            <p><strong>Atestados Registrados:</strong> ${atest.length} registro(s).</p>
           `;
           generatePDFWithHash({
             modulo: 'RH e Efetivo de Carreira',
             tipo: 'Ficha Funcional Individual',
             numero: `FICHA-${o.matricula}`,
-            titulo: `Ficha Funcional — ${o.nome} (${o.matricula})`,
+            titulo: `Ficha Funcional - ${o.nome} (${o.matricula})`,
             responsavel: 'Diretoria de Recursos Humanos GCM',
             bodyHTML
           });
@@ -1781,7 +2007,140 @@
     $('#rh-search').addEventListener('input', drawOfficerCards);
     $('#rh-filter-plantao').addEventListener('change', drawOfficerCards);
 
-    // Salvar Atestado
+    // === SISTEMA DE PLANTÃO EXTRA ===
+    $('#ext-limit-input').addEventListener('change', (e) => {
+      db.rh.limiteMensalExtraHoras = Math.max(6, parseInt(e.target.value, 10) || 60);
+      saveDB();
+      renderCurrentModule();
+    });
+
+    const updateExtraBalanceNotice = () => {
+      const mat = $('#ext-mat').value;
+      const box = $('#ext-officer-balance');
+      if (!mat) { box.innerHTML = ''; return; }
+      const dt = ($('#ext-data').value || todayISO()).slice(0, 7);
+      const used = getOfficerExtraHoursInMonth(mat, dt);
+      const rem = db.rh.limiteMensalExtraHoras - used;
+      const atestAtivo = db.rh.atestados.some((a) => a.matricula === mat && (daysUntil(a.retorno) ?? -1) >= 0);
+      if (atestAtivo) {
+        box.innerHTML = `<div class="notice-bar danger"><div><strong>Atenção:</strong> O servidor ${esc(mat)} possui atestado médico vigente. Saldo no mês (${dt}): ${used}h / ${db.rh.limiteMensalExtraHoras}h.</div></div>`;
+      } else if (rem <= 0) {
+        box.innerHTML = `<div class="notice-bar warn"><div><strong>Limite Atingido:</strong> O servidor ${esc(mat)} já atingiu ${used}h de ${db.rh.limiteMensalExtraHoras}h no mês ${dt}.</div></div>`;
+      } else {
+        box.innerHTML = `<div class="notice-bar"><div><strong>Saldo Disponível (${dt}):</strong> ${used}h utilizadas | Restam <strong>${rem}h</strong> dentro do teto mensal de ${db.rh.limiteMensalExtraHoras}h.</div></div>`;
+      }
+    };
+
+    $('#ext-mat').addEventListener('change', updateExtraBalanceNotice);
+    $('#ext-data').addEventListener('change', updateExtraBalanceNotice);
+
+    $('#btn-save-extra').addEventListener('click', () => {
+      const matricula = $('#ext-mat').value;
+      const data = $('#ext-data').value;
+      const horas = parseInt($('#ext-horas').value, 10) || 0;
+      if (!matricula || !data || horas <= 0) return toast('Selecione o servidor, a data e a carga horária.', 'warning');
+
+      db.rh.extras.unshift({
+        id: uid('EXT'),
+        matricula,
+        data,
+        turno: $('#ext-turno').value,
+        horas,
+        tipo: $('#ext-tipo').value,
+        plantaoDestino: $('#ext-plantao').value,
+        local: $('#ext-local').value.trim() || 'Conforme Escala',
+        justificativa: $('#ext-just').value.trim(),
+        status: 'Solicitado',
+        aprovador: '',
+        criadoEm: nowBR()
+      });
+      state.drawers['drawer-rh-extra'] = false;
+      saveDB();
+      toast('Solicitação de plantão extra registrada.', 'success');
+      renderCurrentModule();
+    });
+
+    $$('[data-ext-status]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        const item = db.rh.extras.find((x) => x.id === b.dataset.extStatus);
+        if (!item) return;
+        const newSt = b.dataset.newSt;
+        if (newSt === 'Aprovado') {
+          const ymItem = String(item.data || '').slice(0, 7);
+          const acum = getOfficerExtraHoursInMonth(item.matricula, ymItem);
+          if (acum + Number(item.horas) > db.rh.limiteMensalExtraHoras) {
+            if (!confirm(`Este extra ultrapassa o limite mensal (${acum + Number(item.horas)}h / ${db.rh.limiteMensalExtraHoras}h). Deseja aprovar excepcionalmente?`)) return;
+          }
+          item.aprovador = 'Chefia / RH GCM';
+        }
+        item.status = newSt;
+        saveDB();
+        toast(`Status do extra atualizado para: ${newSt}`, 'success');
+        renderCurrentModule();
+      });
+    });
+
+    $$('[data-pdf-extra]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        const x = db.rh.extras.find((i) => i.id === b.dataset.pdfExtra);
+        if (!x) return;
+        generatePDFWithHash({
+          modulo: 'RH - Serviço Extraordinário',
+          tipo: 'Autorização / Comprovante de Extra',
+          numero: x.id,
+          titulo: `Termo de Serviço Extraordinário - ${officerLabel(x.matricula)}`,
+          responsavel: x.aprovador || 'Diretoria de RH / Comando GCM',
+          bodyHTML: `
+            <table style="width:100%; border-collapse:collapse;" border="1" cellpadding="6">
+              <tr><td><strong>Servidor (Matrícula):</strong></td><td>${esc(officerLabel(x.matricula))}</td></tr>
+              <tr><td><strong>Data do Extra:</strong></td><td>${fmtDate(x.data)}</td></tr>
+              <tr><td><strong>Turno / Carga Horária:</strong></td><td>${esc(x.turno)} (${x.horas} horas)</td></tr>
+              <tr><td><strong>Modalidade:</strong></td><td>${esc(x.tipo)}</td></tr>
+              <tr><td><strong>Plantão / Local:</strong></td><td>Plantão ${esc(x.plantaoDestino)} - ${esc(x.local)}</td></tr>
+              <tr><td><strong>Situação:</strong></td><td><strong>${esc(x.status)}</strong></td></tr>
+              <tr><td><strong>Justificativa:</strong></td><td>${esc(x.justificativa || '-')}</td></tr>
+            </table>
+          `
+        });
+      });
+    });
+
+    $$('[data-del-extra]', root).forEach((b) => {
+      b.addEventListener('click', () => {
+        db.rh.extras = db.rh.extras.filter((x) => x.id !== b.dataset.delExtra);
+        saveDB();
+        renderCurrentModule();
+      });
+    });
+
+    $('#btn-pdf-folha-extras').addEventListener('click', () => {
+      const itens = db.rh.extras.filter((x) => String(x.data || '').startsWith(ym) && (x.status === 'Aprovado' || x.status === 'Realizado'));
+      const rows = itens.map((x) => `
+        <tr>
+          <td>${esc(officerLabel(x.matricula))}</td>
+          <td>${fmtDate(x.data)}</td>
+          <td>${esc(x.turno)}</td>
+          <td>${x.horas}h</td>
+          <td>${esc(x.status)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="5">Nenhum extra aprovado ou realizado neste mês.</td></tr>';
+      generatePDFWithHash({
+        modulo: 'RH - Serviço Extraordinário',
+        tipo: 'Folha Consolidada de Extras',
+        numero: `FOLHA-EXTRA-${ym}`,
+        titulo: `Relatório Mensal de Plantões Extras (${ym})`,
+        responsavel: 'Diretoria de Recursos Humanos GCM',
+        bodyHTML: `
+          <p><strong>Competência:</strong> ${ym} | <strong>Total de Horas:</strong> ${extrasAprovHoras}h | <strong>Limite Individual:</strong> ${db.rh.limiteMensalExtraHoras}h</p>
+          <table style="width:100%; border-collapse:collapse; margin-top:10px;" border="1" cellpadding="5">
+            <thead><tr><th>Servidor</th><th>Data</th><th>Turno</th><th>Horas</th><th>Status</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `
+      });
+    });
+
+    // Atestados
     $('#btn-save-atestado').addEventListener('click', async () => {
       const matricula = $('#at-mat').value;
       const inicio = $('#at-inicio').value;
@@ -1809,8 +2168,9 @@
         arquivoNome,
         arquivoData
       });
+      state.drawers['drawer-rh-atestado'] = false;
       saveDB();
-      toast('Atestado médico registrado!', 'success');
+      toast('Atestado registrado.', 'success');
       renderCurrentModule();
     });
 
@@ -1820,9 +2180,9 @@
         if (!a || !a.arquivoData) return;
         const isPdf = a.arquivoData.startsWith('data:application/pdf');
         const body = isPdf
-          ? `<iframe src="${a.arquivoData}" style="width:100%; height:68vh; border:1px solid var(--border-color); border-radius:6px;"></iframe>`
-          : `<img src="${a.arquivoData}" style="max-width:100%; border-radius:6px;">`;
-        openModal(`📎 Anexo de Atestado — ${a.arquivoNome}`, body, `<a class="btn btn-primary" href="${a.arquivoData}" download="${esc(a.arquivoNome || 'atestado')}">⬇️ Baixar</a><button class="btn" onclick="window.__closeModal()">Fechar</button>`, true);
+          ? `<iframe src="${a.arquivoData}" style="width:100%; height:68vh; border:1px solid var(--border-color);"></iframe>`
+          : `<img src="${a.arquivoData}" style="max-width:100%;">`;
+        openModal(`Anexo de Atestado - ${a.arquivoNome}`, body, `<a class="btn btn-primary" href="${a.arquivoData}" download="${esc(a.arquivoNome || 'atestado')}">Baixar</a><button class="btn" onclick="window.__closeModal()">Fechar</button>`, true);
       });
     });
 
@@ -1834,9 +2194,9 @@
           modulo: 'RH e Efetivo de Carreira',
           tipo: 'Registro de Atestado Médico',
           numero: a.id,
-          titulo: `Comprovante de Afastamento Médico — ${officerLabel(a.matricula)}`,
-          responsavel: 'RH — GCM Valparaíso',
-          bodyHTML: `<p><strong>Servidor:</strong> ${esc(officerLabel(a.matricula))}</p><p><strong>Período:</strong> ${fmtDate(a.inicio)} até ${fmtDate(a.retorno)} (${a.dias} dia(s))</p><p><strong>CID:</strong> ${esc(a.cid || 'Não informado')} | <strong>Médico/CRM:</strong> ${esc(a.medico || '—')}</p><p><strong>Observações:</strong> ${esc(a.obs || '—')}</p>`
+          titulo: `Comprovante de Afastamento Médico - ${officerLabel(a.matricula)}`,
+          responsavel: 'RH - GCM Valparaíso',
+          bodyHTML: `<p><strong>Servidor:</strong> ${esc(officerLabel(a.matricula))}</p><p><strong>Período:</strong> ${fmtDate(a.inicio)} até ${fmtDate(a.retorno)} (${a.dias} dia(s))</p><p><strong>CID:</strong> ${esc(a.cid || 'Não informado')} | <strong>Médico/CRM:</strong> ${esc(a.medico || '-')}</p><p><strong>Observações:</strong> ${esc(a.obs || '-')}</p>`
         });
       });
     });
@@ -1849,7 +2209,7 @@
       });
     });
 
-    // Salvar Toxicológico em PDF
+    // Toxicológico PDF
     $('#btn-save-tox').addEventListener('click', async () => {
       const matricula = $('#tox-mat').value;
       const laboratorio = $('#tox-lab').value.trim();
@@ -1857,18 +2217,10 @@
       const validade = $('#tox-val').value;
       const file = $('#tox-pdf-file').files[0];
 
-      if (!matricula || !laboratorio || !coleta || !validade) {
-        return toast('Preencha servidor, laboratório, coleta e validade.', 'warning');
-      }
-      if (!file) {
-        return toast('Anexe obrigatoriamente o exame toxicológico digitalizado em PDF!', 'danger');
-      }
-      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-        return toast('O exame toxicológico precisa estar em formato PDF (.pdf).', 'danger');
-      }
-      if (file.size > 3.5 * 1024 * 1024) {
-        return toast('O arquivo PDF excede 3,5 MB. Compacte o PDF antes de anexar.', 'warning');
-      }
+      if (!matricula || !laboratorio || !coleta || !validade) return toast('Preencha servidor, laboratório, coleta e validade.', 'warning');
+      if (!file) return toast('Anexe obrigatoriamente o exame toxicológico digitalizado em PDF.', 'danger');
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return toast('O arquivo precisa estar em formato PDF (.pdf).', 'danger');
+      if (file.size > 3.5 * 1024 * 1024) return toast('O arquivo PDF excede 3,5 MB.', 'warning');
 
       const arquivoData = await fileToDataURL(file);
       db.rh.toxicologicos.unshift({
@@ -1881,8 +2233,9 @@
         arquivoData,
         observacao: $('#tox-obs').value.trim()
       });
+      state.drawers['drawer-rh-tox'] = false;
       saveDB();
-      toast('Exame toxicológico em PDF anexado e vinculado à matrícula!', 'success');
+      toast('Exame toxicológico em PDF anexado.', 'success');
       renderCurrentModule();
     });
 
@@ -1891,9 +2244,9 @@
         const t = db.rh.toxicologicos.find((x) => x.id === b.dataset.viewTox);
         if (!t || !t.arquivoData) return;
         openModal(
-          `📄 Exame Toxicológico Digitalizado — ${officerLabel(t.matricula)}`,
-          `<iframe src="${t.arquivoData}" style="width:100%; height:70vh; border:1px solid var(--border-color); border-radius:6px;"></iframe>`,
-          `<a class="btn btn-primary" href="${t.arquivoData}" download="${esc(t.arquivoNome || 'toxicologico.pdf')}">⬇️ Baixar PDF</a><button class="btn" onclick="window.__closeModal()">Fechar</button>`,
+          `Exame Toxicológico Digitalizado - ${officerLabel(t.matricula)}`,
+          `<iframe src="${t.arquivoData}" style="width:100%; height:70vh; border:1px solid var(--border-color);"></iframe>`,
+          `<a class="btn btn-primary" href="${t.arquivoData}" download="${esc(t.arquivoNome || 'toxicologico.pdf')}">Baixar PDF</a><button class="btn" onclick="window.__closeModal()">Fechar</button>`,
           true
         );
       });
@@ -1907,9 +2260,9 @@
           modulo: 'RH e Efetivo de Carreira',
           tipo: 'Certidão de Exame Toxicológico',
           numero: t.id,
-          titulo: `Certidão de Regularidade Toxicológica — ${officerLabel(t.matricula)}`,
-          responsavel: 'RH — GCM Valparaíso',
-          bodyHTML: `<p><strong>Servidor:</strong> ${esc(officerLabel(t.matricula))}</p><p><strong>Laboratório:</strong> ${esc(t.laboratorio)}</p><p><strong>Data da Coleta:</strong> ${fmtDate(t.coleta)} | <strong>Validade:</strong> ${fmtDate(t.validade)}</p><p><strong>Arquivo PDF Anexado:</strong> ${esc(t.arquivoNome || 'PENDENTE')}</p><p><strong>Observações:</strong> ${esc(t.observacao || '—')}</p>`
+          titulo: `Certidão de Regularidade Toxicológica - ${officerLabel(t.matricula)}`,
+          responsavel: 'RH - GCM Valparaíso',
+          bodyHTML: `<p><strong>Servidor:</strong> ${esc(officerLabel(t.matricula))}</p><p><strong>Laboratório:</strong> ${esc(t.laboratorio)}</p><p><strong>Coleta:</strong> ${fmtDate(t.coleta)} | <strong>Validade:</strong> ${fmtDate(t.validade)}</p><p><strong>PDF Anexado:</strong> ${esc(t.arquivoNome || 'PENDENTE')}</p><p><strong>Observações:</strong> ${esc(t.observacao || '-')}</p>`
         });
       });
     });
@@ -1934,8 +2287,9 @@
         fim: $('#hist-fim').value,
         descricao: $('#hist-desc').value.trim()
       });
+      state.drawers['drawer-rh-hist'] = false;
       saveDB();
-      toast('Evento funcional registrado!', 'success');
+      toast('Registro funcional salvo.', 'success');
       renderCurrentModule();
     });
 
@@ -1947,8 +2301,8 @@
           modulo: 'RH e Efetivo de Carreira',
           tipo: h.tipo,
           numero: h.id,
-          titulo: `Registro Funcional — ${officerLabel(h.matricula)}`,
-          responsavel: 'RH — GCM Valparaíso',
+          titulo: `Registro Funcional - ${officerLabel(h.matricula)}`,
+          responsavel: 'RH - GCM Valparaíso',
           bodyHTML: `<p><strong>Servidor:</strong> ${esc(officerLabel(h.matricula))}</p><p><strong>Tipo:</strong> ${esc(h.tipo)}</p><p><strong>Período:</strong> ${fmtDate(h.inicio)} a ${fmtDate(h.fim)}</p><p><strong>Descrição:</strong> ${esc(h.descricao)}</p>`
         });
       });
@@ -1964,7 +2318,7 @@
   }
 
   // =========================================================================
-  // 5. ARMAMENTO, MUNIÇÃO E PORTE (VINCULADO À MATRÍCULA + PLANTÃO + BAIXA EXATA)
+  // 5. ARMAMENTO, MUNIÇÃO E PORTE
   // =========================================================================
   function renderArmamento(root) {
     const armasDisponiveis = db.armamento.arsenal.filter((a) => a.status === 'Disponível');
@@ -1979,16 +2333,16 @@
 
     root.innerHTML = `
       <div class="folder-tabs">
-        <button class="folder-tab" data-subtab="plantao">🔫 Cautela por Plantão (Início / Fim)</button>
-        <button class="folder-tab" data-subtab="arsenal">🏛️ Arsenal & Estoque de Munição</button>
-        <button class="folder-tab" data-subtab="baixas">🧾 Baixas & Notas de Uso (${db.armamento.baixas.length})</button>
-        <button class="folder-tab" data-subtab="porte">🪪 Porte de Arma (${db.armamento.portes.length})</button>
+        <button class="folder-tab" data-subtab="plantao">Cautela por Plantão <span class="tab-count">${abertasPlantao.length}</span></button>
+        <button class="folder-tab" data-subtab="arsenal">Arsenal e Estoque <span class="tab-count">${db.armamento.arsenal.length}</span></button>
+        <button class="folder-tab" data-subtab="baixas">Baixas e Notas de Uso <span class="tab-count">${db.armamento.baixas.length}</span></button>
+        <button class="folder-tab" data-subtab="porte">Porte de Arma <span class="tab-count">${db.armamento.portes.length}</span></button>
       </div>
 
       <!-- SUB-ABA 1: CAUTELA POR PLANTÃO -->
       <div class="subtab-pane" data-pane="plantao">
         <div class="kpi-grid">
-          <div class="kpi-card success">
+          <div class="kpi-card">
             <span class="kpi-label">Armas / Equip. Disponíveis</span>
             <span class="kpi-value">${armasDisponiveis.length}</span>
             <span class="kpi-sub">de ${db.armamento.arsenal.length} itens no arsenal</span>
@@ -1996,78 +2350,75 @@
           <div class="kpi-card">
             <span class="kpi-label">Munição Disponível (Cofre)</span>
             <span class="kpi-value">${totalMunicao}</span>
-            <span class="kpi-sub">${totalAcautelada} em cautela • ${totalBaixada} baixadas</span>
+            <span class="kpi-sub">${totalAcautelada} em cautela | ${totalBaixada} baixadas</span>
           </div>
-          <div class="kpi-card warning">
-            <span class="kpi-label">Plantão ${esc(state.selectedShift)} — Abertas</span>
+          <div class="kpi-card">
+            <span class="kpi-label">Plantão ${esc(state.selectedShift)} - Abertas</span>
             <span class="kpi-value">${abertasPlantao.length} / ${state.shiftQuota}</span>
             <span class="kpi-sub">${fechadasPlantao.length} fechamento(s) registrado(s)</span>
           </div>
-          <div class="kpi-card danger">
+          <div class="kpi-card">
             <span class="kpi-label">Notas de Baixa / Uso</span>
             <span class="kpi-value">${db.armamento.baixas.length}</span>
-            <span class="kpi-sub">Disparos, erros ou avarias auditadas</span>
+            <span class="kpi-sub">Disparos, falhas ou avarias auditadas</span>
           </div>
         </div>
 
         <div class="shift-banner">
           <div style="flex:1; min-width:240px;">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-              <strong>Plantão Selecionado:</strong>
+              <strong>Plantão:</strong>
               <select class="form-control" id="arm-shift-select" style="width:auto;">
                 ${['Alfa', 'Bravo', 'Charlie', 'Delta', 'Extra'].map((p) => `<option ${state.selectedShift === p ? 'selected' : ''}>${p}</option>`).join('')}
               </select>
-              <label style="font-size:12px; color:var(--text-secondary);">Efetivo previsto no plantão:</label>
-              <input type="number" min="1" max="100" class="form-control" id="arm-shift-quota" value="${state.shiftQuota}" style="width:82px;">
+              <label style="font-size:12px; color:var(--text-secondary);">Efetivo previsto:</label>
+              <input type="number" min="1" max="100" class="form-control" id="arm-shift-quota" value="${state.shiftQuota}" style="width:76px;">
             </div>
             <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;"></div></div>
-            <small style="color:var(--text-secondary);">Controle de entrada/saída: ${abertasPlantao.length} servidor(es) com armamento em cautela de ${state.shiftQuota} vagas previstas no Plantão ${esc(state.selectedShift)}.</small>
+            <small style="color:var(--text-secondary);">${abertasPlantao.length} servidor(es) com armamento acautelado de ${state.shiftQuota} vagas previstas no Plantão ${esc(state.selectedShift)}.</small>
           </div>
-          <button class="btn btn-sm btn-primary" id="btn-pdf-resumo-plantao">🖨️ Mapa do Plantão (PDF + Hash)</button>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" id="btn-pdf-resumo-plantao">Mapa do Plantão PDF + Hash</button>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-arm-cautela">+ Abrir Cautela</button>
+          </div>
         </div>
 
-        <!-- Abertura de Cautela -->
         <div class="card">
           <div class="card-header">
-            <div class="card-title">🟢 Início de Plantão — Abrir Cautela de Armamento e Munição</div>
+            <div class="card-title">Cautelas do Plantão ${esc(state.selectedShift)} (Início e Fechamento)</div>
           </div>
-          <div id="arm-officer-alert"></div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Matrícula do Servidor (RH) *</label>
-              <select class="form-control" id="caut-mat">${officerOptionsHTML()}</select>
-            </div>
-            <div class="form-group">
-              <label>Armamento / Equipamento Disponível *</label>
-              <select class="form-control" id="caut-arma">
-                <option value="">— Selecione do Arsenal Disponível (${armasDisponiveis.length}) —</option>
-                ${armasDisponiveis.map((a) => `<option value="${a.id}">${esc(a.tipo)} — ${esc(a.modelo)} [Série: ${esc(a.serie)}]</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Calibre da Munição *</label>
-              <select class="form-control" id="caut-mun-id">
-                ${db.armamento.municoes.map((m) => `<option value="${m.id}">${esc(m.calibre)} (Disp: ${m.estoqueAtual})</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Qtd. Munições Entregues *</label>
-              <input type="number" min="0" class="form-control" id="caut-mun-qtd" value="34">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group"><label>Qtd. Carregadores</label><input type="number" min="0" class="form-control" id="caut-carreg" value="2"></div>
-            <div class="form-group"><label>Colete / Acessórios (Opcional)</label><input type="text" class="form-control" id="caut-acess" placeholder="Ex: Colete III-A, Coldre, Algema"></div>
-            <div class="form-group"><label>Observação de Abertura</label><input type="text" class="form-control" id="caut-obs" placeholder="Condição na retirada"></div>
-          </div>
-          <button class="btn btn-success" id="btn-abrir-cautela">🔓 Registrar Abertura de Cautela (Início)</button>
-        </div>
 
-        <!-- Lista de Cautelas do Plantão -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">📋 Cautelas do Plantão ${esc(state.selectedShift)} (Abertura & Fechamento)</div>
+          <div class="form-drawer ${state.drawers['drawer-arm-cautela'] ? 'open' : ''}" id="drawer-arm-cautela">
+            <div class="form-drawer-title">
+              <span>Abertura de Cautela - Início de Plantão</span>
+              <button class="btn btn-xs btn-ghost" data-toggle-drawer="drawer-arm-cautela">Fechar</button>
+            </div>
+            <div id="arm-officer-alert"></div>
+            <div class="form-row">
+              <div class="form-group"><label>Matrícula do Servidor (RH) *</label><select class="form-control" id="caut-mat">${officerOptionsHTML()}</select></div>
+              <div class="form-group">
+                <label>Armamento / Equipamento Disponível *</label>
+                <select class="form-control" id="caut-arma">
+                  <option value="">Selecione do arsenal disponível (${armasDisponiveis.length})</option>
+                  ${armasDisponiveis.map((a) => `<option value="${a.id}">${esc(a.tipo)} - ${esc(a.modelo)} [Série: ${esc(a.serie)}]</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Calibre da Munição *</label>
+                <select class="form-control" id="caut-mun-id">
+                  ${db.armamento.municoes.map((m) => `<option value="${m.id}">${esc(m.calibre)} (Disp: ${m.estoqueAtual})</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group"><label>Qtd. Munições Entregues *</label><input type="number" min="0" class="form-control" id="caut-mun-qtd" value="34"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Carregadores</label><input type="number" min="0" class="form-control" id="caut-carreg" value="2"></div>
+              <div class="form-group"><label>Acessórios / Colete</label><input type="text" class="form-control" id="caut-acess" placeholder="Ex: Colete III-A, Coldre, Algema"></div>
+              <div class="form-group"><label>Observação de Abertura</label><input type="text" class="form-control" id="caut-obs" placeholder="Condição na retirada"></div>
+            </div>
+            <button class="btn btn-primary" id="btn-abrir-cautela">Registrar Abertura de Cautela</button>
           </div>
+
           <div class="table-wrap">
             <table>
               <thead>
@@ -2089,16 +2440,16 @@
                       Saída: <strong>${c.municaoSaida}</strong> (${esc(c.calibre)})<br>
                       ${c.status === 'Fechada'
                         ? `Retorno: <strong>${c.municaoRetorno}</strong> ${c.municaoBaixa > 0 ? `<span class="badge badge-danger">Baixa: -${c.municaoBaixa}</span>` : '<span class="badge badge-success">Conferido</span>'}`
-                        : '<small style="color:var(--warning);">Aguardando devolução</small>'}
+                        : '<small style="color:var(--text-muted);">Em uso no plantão</small>'}
                     </td>
-                    <td>Início: ${esc(c.aberturaEm)}<br>${c.fechamentoEm ? 'Fim: ' + esc(c.fechamentoEm) : '—'}</td>
+                    <td>Início: ${esc(c.aberturaEm)}<br>${c.fechamentoEm ? 'Fim: ' + esc(c.fechamentoEm) : '-'}</td>
                     <td><span class="badge ${c.status === 'Aberta' ? 'badge-warning' : 'badge-success'}">${esc(c.status)}</span></td>
                     <td style="white-space:nowrap;">
-                      ${c.status === 'Aberta' ? `<button class="btn btn-xs btn-warning" data-fechar-cautela="${c.id}">🔒 Fechar / Devolver</button>` : ''}
-                      <button class="btn btn-xs btn-primary" data-pdf-cautela="${c.id}">🖨️ Termo PDF + Hash</button>
+                      ${c.status === 'Aberta' ? `<button class="btn btn-xs btn-secondary" data-fechar-cautela="${c.id}">Fechar / Devolver</button>` : ''}
+                      <button class="btn btn-xs btn-primary" data-pdf-cautela="${c.id}">Termo PDF + Hash</button>
                     </td>
                   </tr>
-                `).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Nenhuma cautela aberta neste plantão ainda.</td></tr>'}
+                `).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Nenhuma cautela aberta neste plantão.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -2109,7 +2460,7 @@
       <div class="subtab-pane" data-pane="arsenal">
         <div class="grid-2">
           <div class="card">
-            <div class="card-header"><div class="card-title">➕ Cadastrar Armamento / Equipamento no Arsenal</div></div>
+            <div class="card-header"><div class="card-title">Cadastrar Armamento / Equipamento</div></div>
             <div class="form-row">
               <div class="form-group">
                 <label>Tipo</label>
@@ -2122,13 +2473,13 @@
             <div class="form-row">
               <div class="form-group"><label>Calibre</label><input type="text" class="form-control" id="ars-cal" placeholder="Ex: 9mm"></div>
               <div class="form-group"><label>Nº de Série *</label><input type="text" class="form-control" id="ars-serie" placeholder="Ex: TS9-VAL-0010"></div>
-              <div class="form-group"><label>Tombo / Patrimônio</label><input type="text" class="form-control" id="ars-tombo" placeholder="PAT-ARM-010"></div>
+              <div class="form-group"><label>Tombo</label><input type="text" class="form-control" id="ars-tombo" placeholder="PAT-ARM-010"></div>
             </div>
-            <button class="btn btn-primary" id="btn-add-arsenal">💾 Adicionar ao Arsenal</button>
+            <button class="btn btn-primary" id="btn-add-arsenal">Adicionar ao Arsenal</button>
           </div>
 
           <div class="card">
-            <div class="card-header"><div class="card-title">📦 Entrada / Ajuste de Estoque de Munições</div></div>
+            <div class="card-header"><div class="card-title">Estoque de Munições</div></div>
             <div class="form-row">
               <div class="form-group">
                 <label>Calibre</label>
@@ -2136,10 +2487,10 @@
                   ${db.armamento.municoes.map((m) => `<option value="${m.id}">${esc(m.calibre)} (Atual: ${m.estoqueAtual})</option>`).join('')}
                 </select>
               </div>
-              <div class="form-group"><label>Qtd. a Adicionar ao Cofre</label><input type="number" min="1" class="form-control" id="mun-add-qtd" value="100"></div>
+              <div class="form-group"><label>Qtd. Entrada</label><input type="number" min="1" class="form-control" id="mun-add-qtd" value="100"></div>
             </div>
-            <button class="btn btn-success" id="btn-add-municao">➕ Dar Entrada no Estoque</button>
-            <div class="table-wrap" style="margin-top:14px;">
+            <button class="btn btn-primary" id="btn-add-municao">Registrar Entrada</button>
+            <div class="table-wrap" style="margin-top:12px;">
               <table>
                 <thead><tr><th>Calibre</th><th>Disponível</th><th>Em Cautela</th><th>Baixadas</th></tr></thead>
                 <tbody>
@@ -2158,7 +2509,7 @@
         </div>
 
         <div class="card">
-          <div class="card-header"><div class="card-title">🏛️ Inventário Completo do Arsenal (${db.armamento.arsenal.length})</div></div>
+          <div class="card-header"><div class="card-title">Inventário do Arsenal (${db.armamento.arsenal.length})</div></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Tipo</th><th>Modelo</th><th>Calibre</th><th>Nº Série</th><th>Tombo</th><th>Status</th><th>Ação</th></tr></thead>
@@ -2171,7 +2522,7 @@
                     <td><code>${esc(a.serie)}</code></td>
                     <td>${esc(a.tombo)}</td>
                     <td><span class="badge ${a.status === 'Disponível' ? 'badge-success' : a.status === 'Acautelada' ? 'badge-warning' : 'badge-danger'}">${esc(a.status)}</span></td>
-                    <td><button class="btn btn-xs btn-danger" data-del-arma="${a.id}" ${a.status === 'Acautelada' ? 'disabled' : ''}>🗑️</button></td>
+                    <td><button class="btn btn-xs btn-danger" data-del-arma="${a.id}" ${a.status === 'Acautelada' ? 'disabled' : ''}>Excluir</button></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -2180,16 +2531,13 @@
         </div>
       </div>
 
-      <!-- SUB-ABA 3: BAIXAS & NOTAS DE USO -->
+      <!-- SUB-ABA 3: BAIXAS -->
       <div class="subtab-pane" data-pane="baixas">
-        <div class="alert-box alert-warning">
-          <div><strong>Regra de Auditoria:</strong> Sempre que um servidor utilizar munição, cartucho DEC, ou registrar erro/avaria/extravio no fechamento do plantão, a baixa exata fica registrada abaixo com a nota justificativa e nº da ocorrência.</div>
-        </div>
         <div class="card">
-          <div class="card-header"><div class="card-title">🧾 Registro Auditável de Baixas de Munição / Armamento</div></div>
+          <div class="card-header"><div class="card-title">Auditoria de Baixas de Munição e Ocorrências com Armamento</div></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Data / Plantão</th><th>Servidor (Matrícula)</th><th>Armamento / Calibre</th><th>Qtd. Baixada</th><th>Motivo / Nº Ocorrência</th><th>Nota Justificativa</th><th>PDF</th></tr></thead>
+              <thead><tr><th>Data / Plantão</th><th>Servidor</th><th>Armamento / Calibre</th><th>Baixa</th><th>Motivo / BO-RO</th><th>Nota Justificativa</th><th>PDF</th></tr></thead>
               <tbody>
                 ${db.armamento.baixas.map((b) => `
                   <tr>
@@ -2199,31 +2547,33 @@
                     <td><span class="badge badge-danger">-${b.qtdBaixada} un.</span></td>
                     <td><strong>${esc(b.motivo)}</strong><br><small>BO/RO: ${esc(b.numeroOcorrencia)}</small></td>
                     <td>${esc(b.nota)}</td>
-                    <td><button class="btn btn-xs btn-primary" data-pdf-baixa="${b.id}">🖨️ Nota PDF + Hash</button></td>
+                    <td><button class="btn btn-xs btn-primary" data-pdf-baixa="${b.id}">Nota PDF + Hash</button></td>
                   </tr>
-                `).join('') || '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Nenhuma baixa de munição ou ocorrência registrada até o momento.</td></tr>'}
+                `).join('') || '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Nenhuma baixa registrada.</td></tr>'}
               </tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- SUB-ABA 4: PORTE DE ARMA -->
+      <!-- SUB-ABA 4: PORTE -->
       <div class="subtab-pane" data-pane="porte">
         <div class="card">
-          <div class="card-header"><div class="card-title">🪪 Cadastrar / Renovar Porte de Arma Institucional</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Servidor (Matrícula) *</label><select class="form-control" id="porte-mat">${officerOptionsHTML()}</select></div>
-            <div class="form-group"><label>Nº do Porte / SINARM *</label><input type="text" class="form-control" id="porte-num" placeholder="Ex: SINARM-GO-2026-0051"></div>
-            <div class="form-group"><label>Categoria</label><select class="form-control" id="porte-cat"><option>Porte Funcional Institucional</option><option>Porte em Serviço</option><option>Porte Integral 24h</option></select></div>
-            <div class="form-group"><label>Emissão</label><input type="date" class="form-control" id="porte-emi" value="${todayISO()}"></div>
-            <div class="form-group"><label>Validade *</label><input type="date" class="form-control" id="porte-val" value="${addDaysISO(todayISO(), 730)}"></div>
+          <div class="card-header">
+            <div class="card-title">Controle de Porte de Arma (Integrado ao Toxicológico do RH)</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-arm-porte">+ Cadastrar Porte</button>
           </div>
-          <button class="btn btn-primary" id="btn-save-porte">💾 Salvar Porte</button>
-        </div>
+          <div class="form-drawer ${state.drawers['drawer-arm-porte'] ? 'open' : ''}" id="drawer-arm-porte">
+            <div class="form-row">
+              <div class="form-group"><label>Servidor (Matrícula) *</label><select class="form-control" id="porte-mat">${officerOptionsHTML()}</select></div>
+              <div class="form-group"><label>Nº Porte / SINARM *</label><input type="text" class="form-control" id="porte-num" placeholder="SINARM-GO-2026-..."></div>
+              <div class="form-group"><label>Categoria</label><select class="form-control" id="porte-cat"><option>Porte Funcional Institucional</option><option>Porte em Serviço</option><option>Porte Integral 24h</option></select></div>
+              <div class="form-group"><label>Emissão</label><input type="date" class="form-control" id="porte-emi" value="${todayISO()}"></div>
+              <div class="form-group"><label>Validade *</label><input type="date" class="form-control" id="porte-val" value="${addDaysISO(todayISO(), 730)}"></div>
+            </div>
+            <button class="btn btn-primary" id="btn-save-porte">Salvar Porte</button>
+          </div>
 
-        <div class="card">
-          <div class="card-header"><div class="card-title">📋 Controle de Portes (Cruzado com Toxicológico PDF do RH)</div></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Servidor</th><th>Nº Porte / Categoria</th><th>Validade</th><th>Toxicológico (RH)</th><th>Situação</th><th>Ações</th></tr></thead>
@@ -2231,17 +2581,17 @@
                 ${db.armamento.portes.map((p) => {
                   const tox = getOfficerToxStatus(p.matricula);
                   const d = daysUntil(p.validade);
-                  const porteOk = d === null || d >= 0;
+                  const ok = (d === null || d >= 0) && tox.code === 'valido';
                   return `
                     <tr>
                       <td><strong>${esc(officerLabel(p.matricula))}</strong></td>
                       <td><strong>${esc(p.numeroPorte)}</strong><br><small style="color:var(--text-muted);">${esc(p.categoria)}</small></td>
                       <td>${fmtDate(p.validade)} ${d !== null ? `<br><small>(${d >= 0 ? d + ' dias' : 'Vencido'})</small>` : ''}</td>
                       <td><span class="badge ${tox.badge}">${esc(tox.label)}</span></td>
-                      <td><span class="badge ${porteOk && tox.code === 'valido' ? 'badge-success' : 'badge-warning'}">${porteOk && tox.code === 'valido' ? 'Apto' : 'Verificar Pendência'}</span></td>
+                      <td><span class="badge ${ok ? 'badge-success' : 'badge-warning'}">${ok ? 'Apto' : 'Pendência'}</span></td>
                       <td style="white-space:nowrap;">
-                        <button class="btn btn-xs btn-primary" data-pdf-porte="${p.id}">🖨️ Certidão + Hash</button>
-                        <button class="btn btn-xs btn-danger" data-del-porte="${p.id}">🗑️</button>
+                        <button class="btn btn-xs btn-primary" data-pdf-porte="${p.id}">Certidão + Hash</button>
+                        <button class="btn btn-xs btn-danger" data-del-porte="${p.id}">Excluir</button>
                       </td>
                     </tr>
                   `;
@@ -2254,18 +2604,11 @@
     `;
 
     bindFolderTabs('armamento', root);
+    bindDrawers(root);
 
-    $('#arm-shift-select').addEventListener('change', (e) => {
-      state.selectedShift = e.target.value;
-      renderCurrentModule();
-    });
+    $('#arm-shift-select').addEventListener('change', (e) => { state.selectedShift = e.target.value; renderCurrentModule(); });
+    $('#arm-shift-quota').addEventListener('change', (e) => { state.shiftQuota = Math.max(1, parseInt(e.target.value, 10) || 16); renderCurrentModule(); });
 
-    $('#arm-shift-quota').addEventListener('change', (e) => {
-      state.shiftQuota = Math.max(1, parseInt(e.target.value, 10) || 16);
-      renderCurrentModule();
-    });
-
-    // Alerta instantâneo de porte e toxicológico ao selecionar matrícula
     $('#caut-mat').addEventListener('change', (e) => {
       const mat = e.target.value;
       const box = $('#arm-officer-alert');
@@ -2274,15 +2617,12 @@
       const porte = db.armamento.portes.find((p) => p.matricula === mat);
       const msgs = [];
       if (tox.code !== 'valido') msgs.push(`Toxicológico no RH: <strong>${esc(tox.label)}</strong>`);
-      if (!porte) msgs.push('Servidor sem registro de Porte de Arma na aba Porte.');
-      if (msgs.length) {
-        box.innerHTML = `<div class="alert-box alert-warning"><div>⚠️ <strong>Atenção na Matrícula ${esc(mat)}:</strong> ${msgs.join(' • ')}</div></div>`;
-      } else {
-        box.innerHTML = `<div class="alert-box alert-success"><div>✅ <strong>Matrícula ${esc(mat)} Regular:</strong> Toxicológico em PDF válido e Porte ativo (${esc(porte.numeroPorte)}).</div></div>`;
-      }
+      if (!porte) msgs.push('Sem registro de Porte na aba Porte de Arma.');
+      box.innerHTML = msgs.length
+        ? `<div class="notice-bar warn"><div><strong>Atenção (${esc(mat)}):</strong> ${msgs.join(' | ')}</div></div>`
+        : `<div class="notice-bar success"><div><strong>Matrícula ${esc(mat)} Regular:</strong> Toxicológico PDF válido e Porte ativo (${esc(porte.numeroPorte)}).</div></div>`;
     });
 
-    // Abrir Cautela
     $('#btn-abrir-cautela').addEventListener('click', () => {
       const matricula = $('#caut-mat').value;
       const armaId = $('#caut-arma').value;
@@ -2290,19 +2630,14 @@
       const munQtd = Math.max(0, parseInt($('#caut-mun-qtd').value, 10) || 0);
       const carreg = Math.max(0, parseInt($('#caut-carreg').value, 10) || 0);
 
-      if (!matricula || !armaId) return toast('Selecione a matrícula do servidor e o armamento disponível.', 'warning');
+      if (!matricula || !armaId) return toast('Selecione a matrícula e o armamento disponível.', 'warning');
       const arma = db.armamento.arsenal.find((a) => a.id === armaId && a.status === 'Disponível');
-      if (!arma) return toast('Armamento selecionado não está disponível.', 'danger');
+      if (!arma) return toast('Armamento não está disponível.', 'danger');
       const mun = db.armamento.municoes.find((m) => m.id === munId);
-      if (mun && munQtd > mun.estoqueAtual) {
-        return toast(`Estoque insuficiente! Só há ${mun.estoqueAtual} munições de ${mun.calibre} disponíveis.`, 'danger');
-      }
+      if (mun && munQtd > mun.estoqueAtual) return toast(`Estoque insuficiente (${mun.estoqueAtual} disponíveis).`, 'danger');
 
       arma.status = 'Acautelada';
-      if (mun) {
-        mun.estoqueAtual -= munQtd;
-        mun.acautelado += munQtd;
-      }
+      if (mun) { mun.estoqueAtual -= munQtd; mun.acautelado += munQtd; }
 
       db.armamento.cautelas.unshift({
         id: uid('CAUT'),
@@ -2323,46 +2658,45 @@
         status: 'Aberta',
         notaBaixa: null
       });
+      state.drawers['drawer-arm-cautela'] = false;
       saveDB();
-      toast(`Cautela aberta para ${matricula}! Estoque atualizado.`, 'success');
+      toast(`Cautela aberta para ${matricula}.`, 'success');
       renderCurrentModule();
     });
 
-    // Fechar Cautela (COM REGRA OBRIGATÓRIA DE NOTA PARA BAIXA SE USOU MUNIÇÃO OU HOUVE ERRO/AVARIA)
     $$('[data-fechar-cautela]', root).forEach((btn) => {
       btn.addEventListener('click', () => {
         const c = db.armamento.cautelas.find((x) => x.id === btn.dataset.fecharCautela);
         if (!c) return;
         const body = `
-          <div class="alert-box alert-info">
+          <div class="notice-bar">
             <div>
-              <strong>Servidor:</strong> ${esc(officerLabel(c.matricula))} • <strong>Plantão:</strong> ${esc(c.plantao)}<br>
+              <strong>Servidor:</strong> ${esc(officerLabel(c.matricula))} | <strong>Plantão:</strong> ${esc(c.plantao)}<br>
               <strong>Armamento:</strong> ${esc(c.armaDesc)}<br>
               <strong>Munições entregues na abertura:</strong> ${c.municaoSaida} (${esc(c.calibre)})
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Qtd. de Munições Devolvidas no Fechamento *</label>
+              <label>Qtd. Munições Devolvidas *</label>
               <input type="number" min="0" max="${c.municaoSaida}" class="form-control" id="fech-mun-ret" value="${c.municaoSaida}">
             </div>
             <div class="form-group">
-              <label>Estado do Armamento na Devolução *</label>
+              <label>Estado do Armamento *</label>
               <select class="form-control" id="fech-cond">
                 <option value="Integro">Íntegro / Sem alteração</option>
-                <option value="Avaria">Com Avaria / Defeito (Enviar Manutenção)</option>
+                <option value="Avaria">Com Avaria / Defeito</option>
                 <option value="Apreendido">Retido / Apreendido em Ocorrência</option>
               </select>
             </div>
           </div>
-
-          <div id="fech-baixa-box" style="display:none; border:1px solid var(--danger); background:var(--danger-soft); padding:14px; border-radius:8px; margin-top:10px;">
+          <div id="fech-baixa-box" style="display:none; border:1px solid var(--danger-border); background:var(--danger-bg); padding:13px; border-radius:6px; margin-top:8px;">
             <div style="font-weight:700; color:var(--danger); margin-bottom:8px;">
-              ⚠️ DIFERENÇA OU OCORRÊNCIA DETECTADA — NOTA OBRIGATÓRIA PARA BAIXA EXATA (<span id="fech-diff-label">0</span> un.)
+              NOTA OBRIGATÓRIA PARA BAIXA EXATA (<span id="fech-diff-label">0</span> un.)
             </div>
             <div class="form-row">
               <div class="form-group">
-                <label>Motivo da Baixa / Ocorrência *</label>
+                <label>Motivo *</label>
                 <select class="form-control" id="fech-motivo">
                   <option>Disparo em Ocorrência Operacional</option>
                   <option>Disparo Acidental / Incidente</option>
@@ -2371,52 +2705,37 @@
                   <option>Avaria / Dano no Armamento</option>
                 </select>
               </div>
-              <div class="form-group">
-                <label>Nº do BO / RO / Termo Circunstanciado *</label>
-                <input type="text" class="form-control" id="fech-bo" placeholder="Ex: RO-2026-0452">
-              </div>
+              <div class="form-group"><label>Nº BO / RO / Termo *</label><input type="text" class="form-control" id="fech-bo" placeholder="Ex: RO-2026-0452"></div>
             </div>
             <div class="form-group">
-              <label>Nota Explicativa Detalhada do Servidor (Obrigatória para dar baixa) *</label>
-              <textarea class="form-control" id="fech-nota" placeholder="Descreva exatamente o motivo do uso, erro ou avaria para dar baixa da quantidade exata no estoque..."></textarea>
+              <label>Nota Explicativa do Servidor *</label>
+              <textarea class="form-control" id="fech-nota" placeholder="Informe detalhadamente o motivo do consumo, erro ou avaria para baixa exata..."></textarea>
             </div>
           </div>
         `;
-        const footer = `
-          <button class="btn" onclick="window.__closeModal()">Cancelar</button>
-          <button class="btn btn-success" id="btn-confirmar-fechamento">🔒 Confirmar Fechamento & Atualizar Estoque</button>
-        `;
-        openModal('🔒 Fechamento de Cautela — Fim de Plantão', body, footer);
+        const footer = `<button class="btn" onclick="window.__closeModal()">Cancelar</button><button class="btn btn-primary" id="btn-confirmar-fechamento">Confirmar Fechamento</button>`;
+        openModal('Fechamento de Cautela - Fim de Plantão', body, footer);
 
         const checkDiff = () => {
           const ret = Math.max(0, Math.min(c.municaoSaida, parseInt($('#fech-mun-ret').value, 10) || 0));
           const diff = c.municaoSaida - ret;
           const cond = $('#fech-cond').value;
-          const needNote = diff > 0 || cond !== 'Integro';
-          $('#fech-baixa-box').style.display = needNote ? 'block' : 'none';
+          $('#fech-baixa-box').style.display = (diff > 0 || cond !== 'Integro') ? 'block' : 'none';
           $('#fech-diff-label').textContent = diff;
         };
-
         $('#fech-mun-ret').addEventListener('input', checkDiff);
         $('#fech-cond').addEventListener('change', checkDiff);
 
         $('#btn-confirmar-fechamento').addEventListener('click', () => {
           const ret = parseInt($('#fech-mun-ret').value, 10);
-          if (isNaN(ret) || ret < 0 || ret > c.municaoSaida) {
-            return toast(`Informe uma quantidade devolvida entre 0 e ${c.municaoSaida}.`, 'danger');
-          }
+          if (isNaN(ret) || ret < 0 || ret > c.municaoSaida) return toast(`Informe entre 0 e ${c.municaoSaida}.`, 'danger');
           const diff = c.municaoSaida - ret;
           const cond = $('#fech-cond').value;
-          const needNote = diff > 0 || cond !== 'Integro';
-
           let baixaObj = null;
-          if (needNote) {
+          if (diff > 0 || cond !== 'Integro') {
             const bo = $('#fech-bo').value.trim();
             const nota = $('#fech-nota').value.trim();
-            const motivo = $('#fech-motivo').value;
-            if (!bo || !nota) {
-              return toast('Obrigatório preencher o Nº do BO/RO e a Nota Explicativa para efetuar a baixa!', 'danger');
-            }
+            if (!bo || !nota) return toast('Preencha o Nº do BO/RO e a Nota Explicativa para efetuar a baixa.', 'danger');
             baixaObj = {
               id: uid('BAIXA'),
               cautelaId: c.id,
@@ -2427,89 +2746,73 @@
               calibre: c.calibre,
               qtdBaixada: diff,
               condicaoArma: cond,
-              motivo,
+              motivo: $('#fech-motivo').value,
               numeroOcorrencia: bo,
               nota
             };
             db.armamento.baixas.unshift(baixaObj);
           }
-
-          // Atualiza arma no arsenal
           const arma = db.armamento.arsenal.find((a) => a.id === c.armaId);
-          if (arma) {
-            arma.status = cond === 'Integro' ? 'Disponível' : cond === 'Avaria' ? 'Manutenção' : 'Apreendida';
-          }
-          // Atualiza estoque exato de munição
+          if (arma) arma.status = cond === 'Integro' ? 'Disponível' : cond === 'Avaria' ? 'Manutenção' : 'Apreendida';
           const mun = db.armamento.municoes.find((m) => m.id === c.munId);
           if (mun) {
             mun.acautelado = Math.max(0, mun.acautelado - c.municaoSaida);
             mun.estoqueAtual += ret;
             mun.baixado += diff;
           }
-
           c.municaoRetorno = ret;
           c.municaoBaixa = diff;
           c.condicaoRetorno = cond;
           c.notaBaixa = baixaObj;
           c.fechamentoEm = nowBR();
           c.status = 'Fechada';
-
           saveDB();
           closeModal();
-          toast(diff > 0 ? `Cautela fechada com baixa auditada de ${diff} munição(ões)!` : 'Cautela fechada e estoque recomposto!', 'success');
+          toast('Cautela fechada e estoque atualizado.', 'success');
           renderCurrentModule();
         });
       });
     });
 
-    // PDF de Cautela
     $$('[data-pdf-cautela]', root).forEach((btn) => {
       btn.addEventListener('click', () => {
         const c = db.armamento.cautelas.find((x) => x.id === btn.dataset.pdfCautela);
         if (!c) return;
         const baixaHTML = c.notaBaixa
-          ? `<div style="border:1.5px solid #000; padding:10px; margin-top:12px;"><strong>NOTA DE BAIXA / OCORRÊNCIA:</strong><br>Motivo: ${esc(c.notaBaixa.motivo)} | Nº BO/RO: ${esc(c.notaBaixa.numeroOcorrencia)} | Quantidade Baixada: ${c.notaBaixa.qtdBaixada} un.<br>Relato: ${esc(c.notaBaixa.nota)}</div>`
+          ? `<div style="border:1.5px solid #000; padding:10px; margin-top:12px;"><strong>NOTA DE BAIXA / OCORRÊNCIA:</strong><br>Motivo: ${esc(c.notaBaixa.motivo)} | Nº BO/RO: ${esc(c.notaBaixa.numeroOcorrencia)} | Baixa: ${c.notaBaixa.qtdBaixada} un.<br>Relato: ${esc(c.notaBaixa.nota)}</div>`
           : '';
         generatePDFWithHash({
           modulo: 'Armamento, Munição e Porte',
           tipo: c.status === 'Fechada' ? 'Termo de Cautela e Fechamento' : 'Termo de Abertura de Cautela',
           numero: c.id,
-          titulo: `Termo de Cautela de Armamento — Plantão ${c.plantao}`,
+          titulo: `Termo de Cautela de Armamento - Plantão ${c.plantao}`,
           responsavel: `Reserva de Armamento / ${officerLabel(c.matricula)}`,
           bodyHTML: `
             <table style="width:100%; border-collapse:collapse;" border="1" cellpadding="6">
-              <tr><td><strong>Servidor (Matrícula):</strong></td><td>${esc(officerLabel(c.matricula))}</td></tr>
+              <tr><td><strong>Servidor:</strong></td><td>${esc(officerLabel(c.matricula))}</td></tr>
               <tr><td><strong>Plantão:</strong></td><td>${esc(c.plantao)}</td></tr>
-              <tr><td><strong>Armamento / Série:</strong></td><td>${esc(c.armaDesc)}</td></tr>
-              <tr><td><strong>Carregadores / Acessórios:</strong></td><td>${c.carregadores} carregador(es) • ${esc(c.acessorios || '—')}</td></tr>
-              <tr><td><strong>Munições na Abertura:</strong></td><td>${c.municaoSaida} un. (${esc(c.calibre)}) — ${esc(c.aberturaEm)}</td></tr>
-              <tr><td><strong>Munições no Fechamento:</strong></td><td>${c.status === 'Fechada' ? `${c.municaoRetorno} devolvida(s) | ${c.municaoBaixa} baixada(s) — ${esc(c.fechamentoEm)}` : 'EM ABERTO'}</td></tr>
-              <tr><td><strong>Status:</strong></td><td>${esc(c.status)}</td></tr>
-            </table>
-            ${baixaHTML}
+              <tr><td><strong>Armamento:</strong></td><td>${esc(c.armaDesc)}</td></tr>
+              <tr><td><strong>Carregadores / Acessórios:</strong></td><td>${c.carregadores} | ${esc(c.acessorios || '-')}</td></tr>
+              <tr><td><strong>Abertura:</strong></td><td>${c.municaoSaida} un. (${esc(c.calibre)}) - ${esc(c.aberturaEm)}</td></tr>
+              <tr><td><strong>Fechamento:</strong></td><td>${c.status === 'Fechada' ? `${c.municaoRetorno} devolvida(s) | ${c.municaoBaixa} baixada(s) - ${esc(c.fechamentoEm)}` : 'EM ABERTO'}</td></tr>
+            </table>${baixaHTML}
           `
         });
       });
     });
 
-    // Mapa Geral do Plantão em PDF
     $('#btn-pdf-resumo-plantao').addEventListener('click', () => {
       const rows = cautelasPlantao.map((c) => `
-        <tr>
-          <td>${esc(officerLabel(c.matricula))}</td>
-          <td>${esc(c.armaDesc)}</td>
-          <td>${c.municaoSaida} / ${c.municaoRetorno ?? '—'} / ${c.municaoBaixa}</td>
-          <td>${esc(c.status)}</td>
-        </tr>
+        <tr><td>${esc(officerLabel(c.matricula))}</td><td>${esc(c.armaDesc)}</td><td>${c.municaoSaida} / ${c.municaoRetorno ?? '-'} / ${c.municaoBaixa}</td><td>${esc(c.status)}</td></tr>
       `).join('') || '<tr><td colspan="4">Sem registros</td></tr>';
       generatePDFWithHash({
         modulo: 'Armamento, Munição e Porte',
         tipo: 'Mapa de Cautela de Plantão',
         numero: `MAPA-${state.selectedShift.toUpperCase()}-${todayISO()}`,
-        titulo: `Mapa de Cautela de Armamento e Munição — Plantão ${state.selectedShift}`,
+        titulo: `Mapa de Cautela - Plantão ${state.selectedShift}`,
         responsavel: 'Chefe de Plantão / Reserva de Armamento',
         bodyHTML: `
-          <p><strong>Efetivo Previsto:</strong> ${state.shiftQuota} servidores | <strong>Cautelas Abertas:</strong> ${abertasPlantao.length} | <strong>Fechadas:</strong> ${fechadasPlantao.length}</p>
+          <p><strong>Efetivo Previsto:</strong> ${state.shiftQuota} | <strong>Abertas:</strong> ${abertasPlantao.length} | <strong>Fechadas:</strong> ${fechadasPlantao.length}</p>
           <table style="width:100%; border-collapse:collapse; margin-top:10px;" border="1" cellpadding="5">
             <thead><tr><th>Servidor</th><th>Armamento</th><th>Munição (Saída/Ret/Baixa)</th><th>Status</th></tr></thead>
             <tbody>${rows}</tbody>
@@ -2518,47 +2821,25 @@
       });
     });
 
-    // Arsenal CRUD
     $('#btn-add-arsenal').addEventListener('click', () => {
       const modelo = $('#ars-modelo').value.trim();
       const serie = $('#ars-serie').value.trim().toUpperCase();
       if (!modelo || !serie) return toast('Informe Modelo e Número de Série.', 'warning');
-      db.armamento.arsenal.push({
-        id: uid('ARM'),
-        tipo: $('#ars-tipo').value,
-        modelo,
-        calibre: $('#ars-cal').value.trim() || 'N/A',
-        serie,
-        tombo: $('#ars-tombo').value.trim() || 'S/N',
-        status: 'Disponível'
-      });
-      saveDB();
-      toast('Armamento adicionado ao arsenal!', 'success');
-      renderCurrentModule();
+      db.armamento.arsenal.push({ id: uid('ARM'), tipo: $('#ars-tipo').value, modelo, calibre: $('#ars-cal').value.trim() || 'N/A', serie, tombo: $('#ars-tombo').value.trim() || 'S/N', status: 'Disponível' });
+      saveDB(); toast('Item adicionado ao arsenal.', 'success'); renderCurrentModule();
     });
 
     $('#btn-add-municao').addEventListener('click', () => {
-      const id = $('#mun-add-id').value;
+      const m = db.armamento.municoes.find((x) => x.id === $('#mun-add-id').value);
       const qtd = parseInt($('#mun-add-qtd').value, 10) || 0;
-      if (qtd <= 0) return toast('Informe uma quantidade positiva.', 'warning');
-      const m = db.armamento.municoes.find((x) => x.id === id);
-      if (m) {
-        m.estoqueAtual += qtd;
-        saveDB();
-        toast(`+${qtd} munições de ${m.calibre} adicionadas ao estoque!`, 'success');
-        renderCurrentModule();
-      }
+      if (!m || qtd <= 0) return toast('Informe quantidade válida.', 'warning');
+      m.estoqueAtual += qtd; saveDB(); toast(`+${qtd} munições registradas no estoque.`, 'success'); renderCurrentModule();
     });
 
     $$('[data-del-arma]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        db.armamento.arsenal = db.armamento.arsenal.filter((x) => x.id !== b.dataset.delArma);
-        saveDB();
-        renderCurrentModule();
-      });
+      b.addEventListener('click', () => { db.armamento.arsenal = db.armamento.arsenal.filter((x) => x.id !== b.dataset.delArma); saveDB(); renderCurrentModule(); });
     });
 
-    // PDF de Baixa
     $$('[data-pdf-baixa]', root).forEach((b) => {
       b.addEventListener('click', () => {
         const bx = db.armamento.baixas.find((x) => x.id === b.dataset.pdfBaixa);
@@ -2567,37 +2848,20 @@
           modulo: 'Armamento, Munição e Porte',
           tipo: 'Nota de Baixa de Munição / Armamento',
           numero: bx.id,
-          titulo: `Nota Oficial de Baixa — ${bx.motivo}`,
+          titulo: `Nota Oficial de Baixa - ${bx.motivo}`,
           responsavel: officerLabel(bx.matricula),
-          bodyHTML: `
-            <p><strong>Servidor:</strong> ${esc(officerLabel(bx.matricula))} | <strong>Plantão:</strong> ${esc(bx.plantao)} | <strong>Data:</strong> ${esc(bx.data)}</p>
-            <p><strong>Armamento:</strong> ${esc(bx.armaDesc)} | <strong>Calibre:</strong> ${esc(bx.calibre)}</p>
-            <p><strong>Quantidade Baixada Exata:</strong> ${bx.qtdBaixada} unidade(s) | <strong>Nº BO/RO:</strong> ${esc(bx.numeroOcorrencia)}</p>
-            <p><strong>Condição do Armamento:</strong> ${esc(bx.condicaoArma)}</p>
-            <hr><p><strong>Nota / Relato Circunstanciado:</strong><br>${esc(bx.nota)}</p>
-          `
+          bodyHTML: `<p><strong>Servidor:</strong> ${esc(officerLabel(bx.matricula))} | <strong>Plantão:</strong> ${esc(bx.plantao)} | <strong>Data:</strong> ${esc(bx.data)}</p><p><strong>Armamento:</strong> ${esc(bx.armaDesc)} | <strong>Calibre:</strong> ${esc(bx.calibre)}</p><p><strong>Quantidade Baixada:</strong> ${bx.qtdBaixada} un. | <strong>BO/RO:</strong> ${esc(bx.numeroOcorrencia)}</p><hr><p><strong>Nota Circunstanciada:</strong><br>${esc(bx.nota)}</p>`
         });
       });
     });
 
-    // Porte CRUD
     $('#btn-save-porte').addEventListener('click', () => {
       const matricula = $('#porte-mat').value;
       const numeroPorte = $('#porte-num').value.trim();
       const validade = $('#porte-val').value;
       if (!matricula || !numeroPorte || !validade) return toast('Preencha matrícula, nº do porte e validade.', 'warning');
-      db.armamento.portes.unshift({
-        id: uid('PRT'),
-        matricula,
-        numeroPorte,
-        categoria: $('#porte-cat').value,
-        emissao: $('#porte-emi').value,
-        validade,
-        status: 'Ativo'
-      });
-      saveDB();
-      toast('Porte de arma cadastrado!', 'success');
-      renderCurrentModule();
+      db.armamento.portes.unshift({ id: uid('PRT'), matricula, numeroPorte, categoria: $('#porte-cat').value, emissao: $('#porte-emi').value, validade, status: 'Ativo' });
+      state.drawers['drawer-arm-porte'] = false; saveDB(); toast('Porte salvo.', 'success'); renderCurrentModule();
     });
 
     $$('[data-pdf-porte]', root).forEach((b) => {
@@ -2609,57 +2873,56 @@
           modulo: 'Armamento, Munição e Porte',
           tipo: 'Certidão de Porte de Arma',
           numero: p.numeroPorte,
-          titulo: `Declaração de Regularidade de Porte — ${officerLabel(p.matricula)}`,
+          titulo: `Declaração de Porte - ${officerLabel(p.matricula)}`,
           responsavel: 'Divisão de Armamento e Porte GCM',
-          bodyHTML: `<p><strong>Servidor:</strong> ${esc(officerLabel(p.matricula))}</p><p><strong>Nº Porte / SINARM:</strong> ${esc(p.numeroPorte)} (${esc(p.categoria)})</p><p><strong>Emissão:</strong> ${fmtDate(p.emissao)} | <strong>Validade:</strong> ${fmtDate(p.validade)}</p><p><strong>Situação Toxicológico (RH):</strong> ${esc(tox.label)}</p>`
+          bodyHTML: `<p><strong>Servidor:</strong> ${esc(officerLabel(p.matricula))}</p><p><strong>Nº Porte:</strong> ${esc(p.numeroPorte)} (${esc(p.categoria)})</p><p><strong>Emissão:</strong> ${fmtDate(p.emissao)} | <strong>Validade:</strong> ${fmtDate(p.validade)}</p><p><strong>Toxicológico (RH):</strong> ${esc(tox.label)}</p>`
         });
       });
     });
 
     $$('[data-del-porte]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        db.armamento.portes = db.armamento.portes.filter((x) => x.id !== b.dataset.delPorte);
-        saveDB();
-        renderCurrentModule();
-      });
+      b.addEventListener('click', () => { db.armamento.portes = db.armamento.portes.filter((x) => x.id !== b.dataset.delPorte); saveDB(); renderCurrentModule(); });
     });
   }
 
   // =========================================================================
-  // 6. PATRIMÔNIO (NOVA ABA COMPLETA)
+  // 6. PATRIMÔNIO
   // =========================================================================
   function renderPatrimonio(root) {
     const valorTotal = db.patrimonio.bens.filter((b) => b.status !== 'Baixado').reduce((acc, b) => acc + Number(b.valor || 0), 0);
     root.innerHTML = `
       <div class="folder-tabs">
-        <button class="folder-tab" data-subtab="bens">📦 Bens Tombados (${db.patrimonio.bens.length})</button>
-        <button class="folder-tab" data-subtab="mov">🔄 Movimentação & Termo de Carga (${db.patrimonio.movimentacoes.length})</button>
-        <button class="folder-tab" data-subtab="manut">🔧 Manutenção & Baixas (${db.patrimonio.manutencoes.length})</button>
+        <button class="folder-tab" data-subtab="bens">Bens Tombados <span class="tab-count">${db.patrimonio.bens.length}</span></button>
+        <button class="folder-tab" data-subtab="mov">Movimentação de Carga <span class="tab-count">${db.patrimonio.movimentacoes.length}</span></button>
+        <button class="folder-tab" data-subtab="manut">Manutenção e Baixas <span class="tab-count">${db.patrimonio.manutencoes.length}</span></button>
       </div>
 
       <div class="subtab-pane" data-pane="bens">
         <div class="kpi-grid">
-          <div class="kpi-card"><span class="kpi-label">Total de Bens Ativos</span><span class="kpi-value">${db.patrimonio.bens.filter((b) => b.status === 'Ativo').length}</span></div>
-          <div class="kpi-card success"><span class="kpi-label">Valor Estimado do Acervo</span><span class="kpi-value">R$ ${valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
-          <div class="kpi-card warning"><span class="kpi-label">Em Manutenção</span><span class="kpi-value">${db.patrimonio.bens.filter((b) => b.status === 'Manutenção').length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Bens Ativos</span><span class="kpi-value">${db.patrimonio.bens.filter((b) => b.status === 'Ativo').length}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Valor Estimado</span><span class="kpi-value">R$ ${valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></div>
+          <div class="kpi-card"><span class="kpi-label">Em Manutenção</span><span class="kpi-value">${db.patrimonio.bens.filter((b) => b.status === 'Manutenção').length}</span></div>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title">➕ Cadastrar Novo Bem Patrimonial</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Nº de Tombo *</label><input type="text" class="form-control" id="pat-tombo" value="GCM-PAT-${String(db.patrimonio.bens.length + 1).padStart(4, '0')}"></div>
-            <div class="form-group"><label>Descrição do Bem *</label><input type="text" class="form-control" id="pat-desc" placeholder="Ex: Rádio Comunicador / Computador / Mobiliário"></div>
-            <div class="form-group"><label>Categoria</label><select class="form-control" id="pat-cat"><option>Comunicação</option><option>Informática</option><option>Mobiliário</option><option>Equipamento Tático</option><option>Viatura / Acessório</option><option>Outros</option></select></div>
+          <div class="card-header">
+            <div class="card-title">Inventário Patrimonial</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-pat-bem">+ Tombar Bem</button>
           </div>
-          <div class="form-row">
-            <div class="form-group"><label>Setor / Localização</label><input type="text" class="form-control" id="pat-setor" placeholder="Ex: Sede CCO / Sala Comando"></div>
-            <div class="form-group"><label>Responsável (Matrícula RH)</label><select class="form-control" id="pat-resp">${officerOptionsHTML()}</select></div>
-            <div class="form-group"><label>Estado</label><select class="form-control" id="pat-est"><option>Novo</option><option>Bom</option><option>Regular</option><option>Inservível</option></select></div>
-            <div class="form-group"><label>Valor (R$)</label><input type="number" step="0.01" class="form-control" id="pat-val" value="0"></div>
+          <div class="form-drawer ${state.drawers['drawer-pat-bem'] ? 'open' : ''}" id="drawer-pat-bem">
+            <div class="form-row">
+              <div class="form-group"><label>Nº de Tombo *</label><input type="text" class="form-control" id="pat-tombo" value="GCM-PAT-${String(db.patrimonio.bens.length + 1).padStart(4, '0')}"></div>
+              <div class="form-group"><label>Descrição *</label><input type="text" class="form-control" id="pat-desc" placeholder="Descrição do bem"></div>
+              <div class="form-group"><label>Categoria</label><select class="form-control" id="pat-cat"><option>Comunicação</option><option>Informática</option><option>Mobiliário</option><option>Equipamento Tático</option><option>Viatura / Acessório</option><option>Outros</option></select></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Setor</label><input type="text" class="form-control" id="pat-setor" placeholder="Sede CCO / Gabinete"></div>
+              <div class="form-group"><label>Responsável (Matrícula)</label><select class="form-control" id="pat-resp">${officerOptionsHTML()}</select></div>
+              <div class="form-group"><label>Estado</label><select class="form-control" id="pat-est"><option>Novo</option><option>Bom</option><option>Regular</option><option>Inservível</option></select></div>
+              <div class="form-group"><label>Valor (R$)</label><input type="number" step="0.01" class="form-control" id="pat-val" value="0"></div>
+            </div>
+            <button class="btn btn-primary" id="btn-save-pat">Salvar Bem</button>
           </div>
-          <button class="btn btn-primary" id="btn-save-pat">💾 Tombar Bem</button>
-        </div>
 
-        <div class="card">
           <div class="table-wrap">
             <table>
               <thead><tr><th>Tombo</th><th>Descrição / Categoria</th><th>Setor / Responsável</th><th>Estado / Status</th><th>Valor</th><th>Ações</th></tr></thead>
@@ -2669,11 +2932,11 @@
                     <td><strong>${esc(b.tombo)}</strong></td>
                     <td>${esc(b.descricao)}<br><small style="color:var(--text-muted);">${esc(b.categoria)}</small></td>
                     <td>${esc(b.setor)}<br><small style="color:var(--text-muted);">${esc(officerLabel(b.responsavelMatricula))}</small></td>
-                    <td><span class="badge ${b.status === 'Ativo' ? 'badge-success' : b.status === 'Manutenção' ? 'badge-warning' : 'badge-danger'}">${esc(b.estado)} • ${esc(b.status)}</span></td>
+                    <td><span class="badge ${b.status === 'Ativo' ? 'badge-success' : b.status === 'Manutenção' ? 'badge-warning' : 'badge-danger'}">${esc(b.estado)} | ${esc(b.status)}</span></td>
                     <td>R$ ${Number(b.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
                     <td style="white-space:nowrap;">
-                      <button class="btn btn-xs btn-primary" data-pdf-pat="${b.id}">🖨️ Termo PDF + Hash</button>
-                      <button class="btn btn-xs btn-danger" data-del-pat="${b.id}">🗑️</button>
+                      <button class="btn btn-xs btn-primary" data-pdf-pat="${b.id}">Termo PDF + Hash</button>
+                      <button class="btn btn-xs btn-danger" data-del-pat="${b.id}">Excluir</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -2685,19 +2948,19 @@
 
       <div class="subtab-pane" data-pane="mov">
         <div class="card">
-          <div class="card-header"><div class="card-title">🔄 Transferir Bem & Emitir Termo de Responsabilidade</div></div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Bem Patrimonial *</label>
-              <select class="form-control" id="mov-bem">${db.patrimonio.bens.map((b) => `<option value="${b.id}">${esc(b.tombo)} — ${esc(b.descricao)}</option>`).join('')}</select>
-            </div>
-            <div class="form-group"><label>Novo Setor *</label><input type="text" class="form-control" id="mov-setor" placeholder="Setor destino"></div>
-            <div class="form-group"><label>Novo Responsável (Matrícula) *</label><select class="form-control" id="mov-resp">${officerOptionsHTML()}</select></div>
+          <div class="card-header">
+            <div class="card-title">Movimentações e Termos de Carga</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-pat-mov">+ Transferir Bem</button>
           </div>
-          <div class="form-group"><label>Motivo da Movimentação</label><input type="text" class="form-control" id="mov-obs" placeholder="Justificativa da transferência de carga"></div>
-          <button class="btn btn-primary" id="btn-save-mov">🔄 Registrar Transferência</button>
-        </div>
-        <div class="card">
+          <div class="form-drawer ${state.drawers['drawer-pat-mov'] ? 'open' : ''}" id="drawer-pat-mov">
+            <div class="form-row">
+              <div class="form-group"><label>Bem *</label><select class="form-control" id="mov-bem">${db.patrimonio.bens.map((b) => `<option value="${b.id}">${esc(b.tombo)} - ${esc(b.descricao)}</option>`).join('')}</select></div>
+              <div class="form-group"><label>Novo Setor *</label><input type="text" class="form-control" id="mov-setor" placeholder="Setor destino"></div>
+              <div class="form-group"><label>Novo Responsável *</label><select class="form-control" id="mov-resp">${officerOptionsHTML()}</select></div>
+            </div>
+            <div class="form-group"><label>Motivo</label><input type="text" class="form-control" id="mov-obs" placeholder="Motivo da movimentação"></div>
+            <button class="btn btn-primary" id="btn-save-mov">Registrar Transferência</button>
+          </div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Data</th><th>Bem</th><th>Novo Setor</th><th>Responsável</th><th>Motivo</th><th>PDF</th></tr></thead>
@@ -2709,7 +2972,7 @@
                     <td>${esc(m.setorDestino)}</td>
                     <td>${esc(officerLabel(m.responsavelMatricula))}</td>
                     <td>${esc(m.motivo)}</td>
-                    <td><button class="btn btn-xs btn-primary" data-pdf-mov="${m.id}">🖨️ Termo + Hash</button></td>
+                    <td><button class="btn btn-xs btn-primary" data-pdf-mov="${m.id}">Termo + Hash</button></td>
                   </tr>
                 `).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Nenhuma movimentação registrada.</td></tr>'}
               </tbody>
@@ -2720,16 +2983,19 @@
 
       <div class="subtab-pane" data-pane="manut">
         <div class="card">
-          <div class="card-header"><div class="card-title">🔧 Registrar Manutenção ou Baixa Patrimonial</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Bem *</label><select class="form-control" id="man-bem">${db.patrimonio.bens.map((b) => `<option value="${b.id}">${esc(b.tombo)} — ${esc(b.descricao)}</option>`).join('')}</select></div>
-            <div class="form-group"><label>Ação</label><select class="form-control" id="man-tipo"><option value="Manutenção">Enviar para Manutenção</option><option value="Ativo">Retorno de Manutenção (Reativar)</option><option value="Baixado">Baixa Patrimonial Definitiva</option></select></div>
-            <div class="form-group"><label>Data</label><input type="date" class="form-control" id="man-data" value="${todayISO()}"></div>
+          <div class="card-header">
+            <div class="card-title">Manutenção e Baixas Patrimoniais</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-pat-man">+ Nova Ocorrência</button>
           </div>
-          <div class="form-group"><label>Laudo / Justificativa *</label><textarea class="form-control" id="man-just" placeholder="Informe defeito, oficina ou motivação da baixa..."></textarea></div>
-          <button class="btn btn-warning" id="btn-save-man">💾 Registrar Ocorrência Patrimonial</button>
-        </div>
-        <div class="card">
+          <div class="form-drawer ${state.drawers['drawer-pat-man'] ? 'open' : ''}" id="drawer-pat-man">
+            <div class="form-row">
+              <div class="form-group"><label>Bem *</label><select class="form-control" id="man-bem">${db.patrimonio.bens.map((b) => `<option value="${b.id}">${esc(b.tombo)} - ${esc(b.descricao)}</option>`).join('')}</select></div>
+              <div class="form-group"><label>Ação</label><select class="form-control" id="man-tipo"><option value="Manutenção">Enviar para Manutenção</option><option value="Ativo">Retorno de Manutenção</option><option value="Baixado">Baixa Patrimonial Definitiva</option></select></div>
+              <div class="form-group"><label>Data</label><input type="date" class="form-control" id="man-data" value="${todayISO()}"></div>
+            </div>
+            <div class="form-group"><label>Laudo / Justificativa *</label><textarea class="form-control" id="man-just" placeholder="Detalhes da manutenção ou baixa"></textarea></div>
+            <button class="btn btn-primary" id="btn-save-man">Registrar</button>
+          </div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Data</th><th>Bem</th><th>Ação</th><th>Justificativa</th><th>PDF</th></tr></thead>
@@ -2740,9 +3006,9 @@
                     <td><strong>${esc(m.bemDesc)}</strong></td>
                     <td><span class="badge ${m.tipo === 'Baixado' ? 'badge-danger' : 'badge-warning'}">${esc(m.tipo)}</span></td>
                     <td>${esc(m.justificativa)}</td>
-                    <td><button class="btn btn-xs btn-primary" data-pdf-man="${m.id}">🖨️ PDF + Hash</button></td>
+                    <td><button class="btn btn-xs btn-primary" data-pdf-man="${m.id}">PDF + Hash</button></td>
                   </tr>
-                `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Nenhuma manutenção ou baixa registrada.</td></tr>'}
+                `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Nenhum registro lançado.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -2751,26 +3017,13 @@
     `;
 
     bindFolderTabs('patrimonio', root);
+    bindDrawers(root);
 
     $('#btn-save-pat').addEventListener('click', () => {
-      const tombo = $('#pat-tombo').value.trim();
-      const descricao = $('#pat-desc').value.trim();
-      if (!tombo || !descricao) return toast('Informe Tombo e Descrição do bem.', 'warning');
-      db.patrimonio.bens.unshift({
-        id: uid('PAT'),
-        tombo,
-        descricao,
-        categoria: $('#pat-cat').value,
-        setor: $('#pat-setor').value.trim() || 'Sede GCM',
-        responsavelMatricula: $('#pat-resp').value,
-        estado: $('#pat-est').value,
-        valor: parseFloat($('#pat-val').value) || 0,
-        dataAquisicao: todayISO(),
-        status: 'Ativo'
-      });
-      saveDB();
-      toast('Bem tombado no patrimônio!', 'success');
-      renderCurrentModule();
+      const tombo = $('#pat-tombo').value.trim(), descricao = $('#pat-desc').value.trim();
+      if (!tombo || !descricao) return toast('Informe Tombo e Descrição.', 'warning');
+      db.patrimonio.bens.unshift({ id: uid('PAT'), tombo, descricao, categoria: $('#pat-cat').value, setor: $('#pat-setor').value.trim() || 'Sede GCM', responsavelMatricula: $('#pat-resp').value, estado: $('#pat-est').value, valor: parseFloat($('#pat-val').value) || 0, dataAquisicao: todayISO(), status: 'Ativo' });
+      state.drawers['drawer-pat-bem'] = false; saveDB(); toast('Bem tombado.', 'success'); renderCurrentModule();
     });
 
     $$('[data-pdf-pat]', root).forEach((b) => {
@@ -2778,45 +3031,23 @@
         const item = db.patrimonio.bens.find((x) => x.id === b.dataset.pdfPat);
         if (!item) return;
         generatePDFWithHash({
-          modulo: 'Gestão de Patrimônio',
-          tipo: 'Termo de Carga Patrimonial',
-          numero: item.tombo,
-          titulo: `Termo de Responsabilidade Patrimonial — ${item.tombo}`,
-          responsavel: officerLabel(item.responsavelMatricula),
+          modulo: 'Gestão de Patrimônio', tipo: 'Termo de Carga Patrimonial', numero: item.tombo,
+          titulo: `Termo de Responsabilidade - ${item.tombo}`, responsavel: officerLabel(item.responsavelMatricula),
           bodyHTML: `<p><strong>Tombo:</strong> ${esc(item.tombo)}<br><strong>Descrição:</strong> ${esc(item.descricao)} (${esc(item.categoria)})<br><strong>Setor:</strong> ${esc(item.setor)}<br><strong>Responsável:</strong> ${esc(officerLabel(item.responsavelMatricula))}<br><strong>Estado:</strong> ${esc(item.estado)} | <strong>Valor:</strong> R$ ${Number(item.valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>`
         });
       });
     });
 
-    $$('[data-del-pat]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        db.patrimonio.bens = db.patrimonio.bens.filter((x) => x.id !== b.dataset.delPat);
-        saveDB();
-        renderCurrentModule();
-      });
-    });
+    $$('[data-del-pat]', root).forEach((b) => { b.addEventListener('click', () => { db.patrimonio.bens = db.patrimonio.bens.filter((x) => x.id !== b.dataset.delPat); saveDB(); renderCurrentModule(); }); });
 
     $('#btn-save-mov').addEventListener('click', () => {
-      const bemId = $('#mov-bem').value;
-      const setor = $('#mov-setor').value.trim();
-      const resp = $('#mov-resp').value;
-      if (!bemId || !setor || !resp) return toast('Selecione bem, setor destino e responsável.', 'warning');
+      const bemId = $('#mov-bem').value, setor = $('#mov-setor').value.trim(), resp = $('#mov-resp').value;
+      if (!bemId || !setor || !resp) return toast('Preencha bem, setor e responsável.', 'warning');
       const bem = db.patrimonio.bens.find((x) => x.id === bemId);
       if (bem) {
-        bem.setor = setor;
-        bem.responsavelMatricula = resp;
-        db.patrimonio.movimentacoes.unshift({
-          id: uid('MOV'),
-          data: nowBR(),
-          bemId,
-          bemDesc: `${bem.tombo} — ${bem.descricao}`,
-          setorDestino: setor,
-          responsavelMatricula: resp,
-          motivo: $('#mov-obs').value.trim() || 'Transferência interna'
-        });
-        saveDB();
-        toast('Transferência patrimonial registrada!', 'success');
-        renderCurrentModule();
+        bem.setor = setor; bem.responsavelMatricula = resp;
+        db.patrimonio.movimentacoes.unshift({ id: uid('MOV'), data: nowBR(), bemId, bemDesc: `${bem.tombo} - ${bem.descricao}`, setorDestino: setor, responsavelMatricula: resp, motivo: $('#mov-obs').value.trim() || 'Transferência interna' });
+        state.drawers['drawer-pat-mov'] = false; saveDB(); toast('Transferência registrada.', 'success'); renderCurrentModule();
       }
     });
 
@@ -2825,34 +3056,21 @@
         const m = db.patrimonio.movimentacoes.find((x) => x.id === b.dataset.pdfMov);
         if (!m) return;
         generatePDFWithHash({
-          modulo: 'Gestão de Patrimônio',
-          tipo: 'Termo de Transferência de Carga',
-          numero: m.id,
-          titulo: `Transferência Patrimonial — ${m.bemDesc}`,
-          responsavel: officerLabel(m.responsavelMatricula),
-          bodyHTML: `<p><strong>Bem:</strong> ${esc(m.bemDesc)}</p><p><strong>Data:</strong> ${esc(m.data)}</p><p><strong>Novo Setor:</strong> ${esc(m.setorDestino)}</p><p><strong>Novo Responsável:</strong> ${esc(officerLabel(m.responsavelMatricula))}</p><p><strong>Motivo:</strong> ${esc(m.motivo)}</p>`
+          modulo: 'Gestão de Patrimônio', tipo: 'Termo de Transferência de Carga', numero: m.id,
+          titulo: `Transferência Patrimonial - ${m.bemDesc}`, responsavel: officerLabel(m.responsavelMatricula),
+          bodyHTML: `<p><strong>Bem:</strong> ${esc(m.bemDesc)}<br><strong>Data:</strong> ${esc(m.data)}<br><strong>Novo Setor:</strong> ${esc(m.setorDestino)}<br><strong>Responsável:</strong> ${esc(officerLabel(m.responsavelMatricula))}<br><strong>Motivo:</strong> ${esc(m.motivo)}</p>`
         });
       });
     });
 
     $('#btn-save-man').addEventListener('click', () => {
-      const bemId = $('#man-bem').value;
-      const tipo = $('#man-tipo').value;
-      const just = $('#man-just').value.trim();
-      if (!bemId || !just) return toast('Selecione o bem e informe a justificativa.', 'warning');
+      const bemId = $('#man-bem').value, tipo = $('#man-tipo').value, just = $('#man-just').value.trim();
+      if (!bemId || !just) return toast('Informe o bem e a justificativa.', 'warning');
       const bem = db.patrimonio.bens.find((x) => x.id === bemId);
       if (bem) {
         bem.status = tipo;
-        db.patrimonio.manutencoes.unshift({
-          id: uid('MAN'),
-          data: $('#man-data').value,
-          bemDesc: `${bem.tombo} — ${bem.descricao}`,
-          tipo,
-          justificativa: just
-        });
-        saveDB();
-        toast(`Status patrimonial atualizado para: ${tipo}`, 'success');
-        renderCurrentModule();
+        db.patrimonio.manutencoes.unshift({ id: uid('MAN'), data: $('#man-data').value, bemDesc: `${bem.tombo} - ${bem.descricao}`, tipo, justificativa: just });
+        state.drawers['drawer-pat-man'] = false; saveDB(); toast('Registro patrimonial atualizado.', 'success'); renderCurrentModule();
       }
     });
 
@@ -2861,47 +3079,47 @@
         const m = db.patrimonio.manutencoes.find((x) => x.id === b.dataset.pdfMan);
         if (!m) return;
         generatePDFWithHash({
-          modulo: 'Gestão de Patrimônio',
-          tipo: `Termo de ${m.tipo}`,
-          numero: m.id,
-          titulo: `Registro Patrimonial (${m.tipo}) — ${m.bemDesc}`,
-          responsavel: 'Setor de Patrimônio GCM',
-          bodyHTML: `<p><strong>Bem:</strong> ${esc(m.bemDesc)}<br><strong>Data:</strong> ${fmtDate(m.data)}<br><strong>Ação:</strong> ${esc(m.tipo)}</p><hr><p><strong>Laudo / Justificativa:</strong><br>${esc(m.justificativa)}</p>`
+          modulo: 'Gestão de Patrimônio', tipo: `Termo de ${m.tipo}`, numero: m.id,
+          titulo: `Registro Patrimonial (${m.tipo}) - ${m.bemDesc}`, responsavel: 'Setor de Patrimônio GCM',
+          bodyHTML: `<p><strong>Bem:</strong> ${esc(m.bemDesc)} | <strong>Data:</strong> ${fmtDate(m.data)} | <strong>Ação:</strong> ${esc(m.tipo)}</p><hr><p>${esc(m.justificativa)}</p>`
         });
       });
     });
   }
 
   // =========================================================================
-  // 7. INSPETORIA DE OPERAÇÕES (RICH TEXT COMPLETO EM OS E RELATÓRIOS)
+  // 7. INSPETORIA DE OPERAÇÕES
   // =========================================================================
   function renderInspetoria(root) {
     root.innerHTML = `
       <div class="folder-tabs">
-        <button class="folder-tab" data-subtab="os">📜 Ordens de Serviço (OS) (${db.inspetoria.ordens.length})</button>
-        <button class="folder-tab" data-subtab="relatorios">📝 Relatórios de Plantão (${db.inspetoria.relatorios.length})</button>
-        <button class="folder-tab" data-subtab="planejamento">🗺️ Planejamento Operacional (${db.inspetoria.planejamentos.length})</button>
+        <button class="folder-tab" data-subtab="os">Ordens de Serviço (OS) <span class="tab-count">${db.inspetoria.ordens.length}</span></button>
+        <button class="folder-tab" data-subtab="relatorios">Relatórios de Plantão <span class="tab-count">${db.inspetoria.relatorios.length}</span></button>
+        <button class="folder-tab" data-subtab="planejamento">Planejamento Operacional <span class="tab-count">${db.inspetoria.planejamentos.length}</span></button>
       </div>
 
       <div class="subtab-pane" data-pane="os">
         <div class="card">
-          <div class="card-header"><div class="card-title">📜 Emitir Nova Ordem de Serviço (Editor Completo)</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Número da OS</label><input type="text" class="form-control" id="os-num" value="OS Nº ${String(db.inspetoria.ordens.length + 1).padStart(3, '0')}/2026-INSP"></div>
-            <div class="form-group"><label>Plantão / Equipe</label><select class="form-control" id="os-plantao"><option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option><option>Todos</option></select></div>
-            <div class="form-group"><label>Efetivo Previsto</label><input type="number" class="form-control" id="os-efet" value="16"></div>
-            <div class="form-group"><label>Viaturas Designadas</label><input type="text" class="form-control" id="os-vtr" placeholder="Ex: VTR-01, VTR-02"></div>
+          <div class="card-header">
+            <div class="card-title">Ordens de Serviço Emitidas</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-insp-os">+ Nova Ordem de Serviço</button>
           </div>
-          <div class="form-row">
-            <div class="form-group"><label>Título da Operação / OS *</label><input type="text" class="form-control" id="os-titulo" placeholder="Ex: Operação Escola Segura — Turno Vespertino"></div>
-            <div class="form-group"><label>Início</label><input type="date" class="form-control" id="os-ini" value="${todayISO()}"></div>
-            <div class="form-group"><label>Término</label><input type="date" class="form-control" id="os-fim" value="${todayISO()}"></div>
+          <div class="form-drawer ${state.drawers['drawer-insp-os'] ? 'open' : ''}" id="drawer-insp-os">
+            <div class="form-row">
+              <div class="form-group"><label>Número da OS</label><input type="text" class="form-control" id="os-num" value="OS Nº ${String(db.inspetoria.ordens.length + 1).padStart(3, '0')}/2026-INSP"></div>
+              <div class="form-group"><label>Plantão</label><select class="form-control" id="os-plantao"><option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option><option>Todos</option></select></div>
+              <div class="form-group"><label>Efetivo Previsto</label><input type="number" class="form-control" id="os-efet" value="16"></div>
+              <div class="form-group"><label>Viaturas</label><input type="text" class="form-control" id="os-vtr" placeholder="VTR-01, VTR-02"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Título da Operação *</label><input type="text" class="form-control" id="os-titulo" placeholder="Nome da operação"></div>
+              <div class="form-group"><label>Início</label><input type="date" class="form-control" id="os-ini" value="${todayISO()}"></div>
+              <div class="form-group"><label>Término</label><input type="date" class="form-control" id="os-fim" value="${todayISO()}"></div>
+            </div>
+            <div class="form-group"><label>Prescrições e Detalhamento</label>${richEditorHTML('rte-insp-os', 'Escreva toda a Ordem de Serviço com formatação completa...')}</div>
+            <button class="btn btn-primary" id="btn-save-os">Emitir Ordem de Serviço</button>
           </div>
-          <div class="form-group"><label>Prescrições, Missão e Detalhamento (Editor Completo)</label>${richEditorHTML('rte-insp-os', 'Escreva toda a Ordem de Serviço com negrito, cores, fontes, listas e destaques...')}</div>
-          <button class="btn btn-primary" id="btn-save-os">💾 Emitir Ordem de Serviço</button>
-        </div>
 
-        <div class="card">
           <div class="table-wrap">
             <table>
               <thead><tr><th>Nº OS</th><th>Operação</th><th>Plantão / Efetivo</th><th>Vigência</th><th>Ações</th></tr></thead>
@@ -2909,12 +3127,12 @@
                 ${db.inspetoria.ordens.map((o) => `
                   <tr>
                     <td><strong>${esc(o.numero)}</strong></td>
-                    <td>${esc(o.titulo)}<br><small style="color:var(--text-muted);">Viaturas: ${esc(o.viaturas || '—')}</small></td>
+                    <td>${esc(o.titulo)}<br><small style="color:var(--text-muted);">Viaturas: ${esc(o.viaturas || '-')}</small></td>
                     <td>Plantão ${esc(o.plantao)} (${o.efetivoPrevisto} GCMs)</td>
                     <td>${fmtDate(o.inicio)} a ${fmtDate(o.fim)}</td>
                     <td style="white-space:nowrap;">
-                      <button class="btn btn-xs btn-primary" data-pdf-os="${o.id}">🖨️ OS PDF + Hash</button>
-                      <button class="btn btn-xs btn-danger" data-del-os="${o.id}">🗑️</button>
+                      <button class="btn btn-xs btn-primary" data-pdf-os="${o.id}">OS PDF + Hash</button>
+                      <button class="btn btn-xs btn-danger" data-del-os="${o.id}">Excluir</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -2926,18 +3144,21 @@
 
       <div class="subtab-pane" data-pane="relatorios">
         <div class="card">
-          <div class="card-header"><div class="card-title">📝 Novo Relatório de Plantão</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Plantão</label><select class="form-control" id="rel-plantao"><option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option></select></div>
-            <div class="form-group"><label>Chefe de Plantão (Matrícula)</label><select class="form-control" id="rel-chefe">${officerOptionsHTML()}</select></div>
-            <div class="form-group"><label>Data do Plantão</label><input type="date" class="form-control" id="rel-data" value="${todayISO()}"></div>
-            <div class="form-group"><label>Ocorrências Atendidas</label><input type="number" min="0" class="form-control" id="rel-ocorr" value="0"></div>
+          <div class="card-header">
+            <div class="card-title">Relatórios Operacionais de Plantão</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-insp-rel">+ Novo Relatório</button>
           </div>
-          <div class="form-group"><label>Relato Operacional Completo (Editor Completo)</label>${richEditorHTML('rte-insp-rel', 'Descreva o resumo operacional, patrulhamentos, pontos base e alterações do turno...')}</div>
-          <button class="btn btn-primary" id="btn-save-rel">💾 Salvar Relatório de Plantão</button>
-        </div>
+          <div class="form-drawer ${state.drawers['drawer-insp-rel'] ? 'open' : ''}" id="drawer-insp-rel">
+            <div class="form-row">
+              <div class="form-group"><label>Plantão</label><select class="form-control" id="rel-plantao"><option>Alfa</option><option>Bravo</option><option>Charlie</option><option>Delta</option></select></div>
+              <div class="form-group"><label>Chefe de Plantão</label><select class="form-control" id="rel-chefe">${officerOptionsHTML()}</select></div>
+              <div class="form-group"><label>Data</label><input type="date" class="form-control" id="rel-data" value="${todayISO()}"></div>
+              <div class="form-group"><label>Ocorrências</label><input type="number" min="0" class="form-control" id="rel-ocorr" value="0"></div>
+            </div>
+            <div class="form-group"><label>Relato Operacional</label>${richEditorHTML('rte-insp-rel', 'Descreva o resumo operacional do plantão...')}</div>
+            <button class="btn btn-primary" id="btn-save-rel">Salvar Relatório</button>
+          </div>
 
-        <div class="card">
           <div class="table-wrap">
             <table>
               <thead><tr><th>Data</th><th>Plantão</th><th>Chefe de Plantão</th><th>Ocorrências</th><th>Ações</th></tr></thead>
@@ -2949,11 +3170,11 @@
                     <td>${esc(officerLabel(r.chefeMatricula))}</td>
                     <td><span class="badge badge-info">${r.ocorrencias} ocorrência(s)</span></td>
                     <td style="white-space:nowrap;">
-                      <button class="btn btn-xs btn-primary" data-pdf-rel="${r.id}">🖨️ PDF + Hash</button>
-                      <button class="btn btn-xs btn-danger" data-del-rel="${r.id}">🗑️</button>
+                      <button class="btn btn-xs btn-primary" data-pdf-rel="${r.id}">PDF + Hash</button>
+                      <button class="btn btn-xs btn-danger" data-del-rel="${r.id}">Excluir</button>
                     </td>
                   </tr>
-                `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Nenhum relatório de plantão registrado.</td></tr>'}
+                `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Nenhum relatório registrado.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -2962,16 +3183,19 @@
 
       <div class="subtab-pane" data-pane="planejamento">
         <div class="card">
-          <div class="card-header"><div class="card-title">🗺️ Novo Planejamento Operacional</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Nome da Operação *</label><input type="text" class="form-control" id="pln-op" placeholder="Ex: Patrulhamento Preventivo Parque / Escolas"></div>
-            <div class="form-group"><label>Responsável (Matrícula)</label><select class="form-control" id="pln-resp">${officerOptionsHTML()}</select></div>
-            <div class="form-group"><label>Período / Turno</label><input type="text" class="form-control" id="pln-per" placeholder="Ex: Seg a Sex — 07h às 19h"></div>
+          <div class="card-header">
+            <div class="card-title">Planejamento Operacional</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-insp-pln">+ Novo Planejamento</button>
           </div>
-          <div class="form-group"><label>Pontos Base / Setores Prioritários</label><input type="text" class="form-control" id="pln-pb" placeholder="Ex: Jardim Céu Azul, Etapa A, Praças e UBS"></div>
-          <button class="btn btn-primary" id="btn-save-pln">💾 Salvar Planejamento</button>
-        </div>
-        <div class="card">
+          <div class="form-drawer ${state.drawers['drawer-insp-pln'] ? 'open' : ''}" id="drawer-insp-pln">
+            <div class="form-row">
+              <div class="form-group"><label>Operação *</label><input type="text" class="form-control" id="pln-op" placeholder="Nome da operação"></div>
+              <div class="form-group"><label>Responsável</label><select class="form-control" id="pln-resp">${officerOptionsHTML()}</select></div>
+              <div class="form-group"><label>Período</label><input type="text" class="form-control" id="pln-per" placeholder="Ex: Seg a Sex - 07h às 19h"></div>
+            </div>
+            <div class="form-group"><label>Pontos Base / Setores</label><input type="text" class="form-control" id="pln-pb" placeholder="Bairros e unidades prioritárias"></div>
+            <button class="btn btn-primary" id="btn-save-pln">Salvar Planejamento</button>
+          </div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Operação</th><th>Responsável</th><th>Período</th><th>Pontos Base</th><th>Ação</th></tr></thead>
@@ -2982,7 +3206,7 @@
                     <td>${esc(officerLabel(p.responsavel))}</td>
                     <td>${esc(p.periodo)}</td>
                     <td>${esc(p.pontosBase)}</td>
-                    <td><button class="btn btn-xs btn-danger" data-del-pln="${p.id}">🗑️</button></td>
+                    <td><button class="btn btn-xs btn-danger" data-del-pln="${p.id}">Excluir</button></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -2993,27 +3217,14 @@
     `;
 
     bindFolderTabs('inspetoria', root);
+    bindDrawers(root);
     bindRichEditors(root);
 
     $('#btn-save-os').addEventListener('click', () => {
-      const titulo = $('#os-titulo').value.trim();
-      const conteudo = getRichHTML('rte-insp-os');
-      if (!titulo || !conteudo) return toast('Preencha o título e o conteúdo da Ordem de Serviço.', 'warning');
-      db.inspetoria.ordens.unshift({
-        id: uid('OS'),
-        numero: $('#os-num').value.trim(),
-        titulo,
-        plantao: $('#os-plantao').value,
-        efetivoPrevisto: parseInt($('#os-efet').value, 10) || 16,
-        viaturas: $('#os-vtr').value.trim(),
-        inicio: $('#os-ini').value,
-        fim: $('#os-fim').value,
-        status: 'Em Execução',
-        conteudo
-      });
-      saveDB();
-      toast('Ordem de Serviço emitida!', 'success');
-      renderCurrentModule();
+      const titulo = $('#os-titulo').value.trim(), conteudo = getRichHTML('rte-insp-os');
+      if (!titulo || !conteudo) return toast('Preencha título e conteúdo da OS.', 'warning');
+      db.inspetoria.ordens.unshift({ id: uid('OS'), numero: $('#os-num').value.trim(), titulo, plantao: $('#os-plantao').value, efetivoPrevisto: parseInt($('#os-efet').value, 10) || 16, viaturas: $('#os-vtr').value.trim(), inicio: $('#os-ini').value, fim: $('#os-fim').value, status: 'Em Execução', conteudo });
+      state.drawers['drawer-insp-os'] = false; saveDB(); toast('Ordem de Serviço emitida.', 'success'); renderCurrentModule();
     });
 
     $$('[data-pdf-os]', root).forEach((b) => {
@@ -3021,38 +3232,19 @@
         const o = db.inspetoria.ordens.find((x) => x.id === b.dataset.pdfOs);
         if (!o) return;
         generatePDFWithHash({
-          modulo: 'Inspetoria de Operações',
-          tipo: 'Ordem de Serviço (OS)',
-          numero: o.numero,
-          titulo: o.titulo,
-          responsavel: 'Inspetoria de Operações GCM',
-          bodyHTML: `<p><strong>Plantão:</strong> ${esc(o.plantao)} | <strong>Efetivo Previsto:</strong> ${o.efetivoPrevisto} | <strong>Viaturas:</strong> ${esc(o.viaturas || '—')}<br><strong>Vigência:</strong> ${fmtDate(o.inicio)} a ${fmtDate(o.fim)}</p><hr>${o.conteudo}`
+          modulo: 'Inspetoria de Operações', tipo: 'Ordem de Serviço (OS)', numero: o.numero, titulo: o.titulo, responsavel: 'Inspetoria de Operações GCM',
+          bodyHTML: `<p><strong>Plantão:</strong> ${esc(o.plantao)} | <strong>Efetivo:</strong> ${o.efetivoPrevisto} | <strong>Viaturas:</strong> ${esc(o.viaturas || '-')}<br><strong>Vigência:</strong> ${fmtDate(o.inicio)} a ${fmtDate(o.fim)}</p><hr>${o.conteudo}`
         });
       });
     });
 
-    $$('[data-del-os]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        db.inspetoria.ordens = db.inspetoria.ordens.filter((x) => x.id !== b.dataset.delOs);
-        saveDB();
-        renderCurrentModule();
-      });
-    });
+    $$('[data-del-os]', root).forEach((b) => { b.addEventListener('click', () => { db.inspetoria.ordens = db.inspetoria.ordens.filter((x) => x.id !== b.dataset.delOs); saveDB(); renderCurrentModule(); }); });
 
     $('#btn-save-rel').addEventListener('click', () => {
       const conteudo = getRichHTML('rte-insp-rel');
-      if (!conteudo) return toast('Redija o relato operacional do plantão.', 'warning');
-      db.inspetoria.relatorios.unshift({
-        id: uid('REL'),
-        plantao: $('#rel-plantao').value,
-        chefeMatricula: $('#rel-chefe').value,
-        data: $('#rel-data').value,
-        ocorrencias: parseInt($('#rel-ocorr').value, 10) || 0,
-        conteudo
-      });
-      saveDB();
-      toast('Relatório de plantão salvo!', 'success');
-      renderCurrentModule();
+      if (!conteudo) return toast('Redija o relato do plantão.', 'warning');
+      db.inspetoria.relatorios.unshift({ id: uid('REL'), plantao: $('#rel-plantao').value, chefeMatricula: $('#rel-chefe').value, data: $('#rel-data').value, ocorrencias: parseInt($('#rel-ocorr').value, 10) || 0, conteudo });
+      state.drawers['drawer-insp-rel'] = false; saveDB(); toast('Relatório salvo.', 'success'); renderCurrentModule();
     });
 
     $$('[data-pdf-rel]', root).forEach((b) => {
@@ -3060,77 +3252,56 @@
         const r = db.inspetoria.relatorios.find((x) => x.id === b.dataset.pdfRel);
         if (!r) return;
         generatePDFWithHash({
-          modulo: 'Inspetoria de Operações',
-          tipo: 'Relatório de Plantão',
-          numero: r.id,
-          titulo: `Relatório Operacional — Plantão ${r.plantao} (${fmtDate(r.data)})`,
-          responsavel: officerLabel(r.chefeMatricula),
-          bodyHTML: `<p><strong>Chefe de Plantão:</strong> ${esc(officerLabel(r.chefeMatricula))} | <strong>Ocorrências Atendidas:</strong> ${r.ocorrencias}</p><hr>${r.conteudo}`
+          modulo: 'Inspetoria de Operações', tipo: 'Relatório de Plantão', numero: r.id,
+          titulo: `Relatório Operacional - Plantão ${r.plantao} (${fmtDate(r.data)})`, responsavel: officerLabel(r.chefeMatricula),
+          bodyHTML: `<p><strong>Chefe de Plantão:</strong> ${esc(officerLabel(r.chefeMatricula))} | <strong>Ocorrências:</strong> ${r.ocorrencias}</p><hr>${r.conteudo}`
         });
       });
     });
 
-    $$('[data-del-rel]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        db.inspetoria.relatorios = db.inspetoria.relatorios.filter((x) => x.id !== b.dataset.delRel);
-        saveDB();
-        renderCurrentModule();
-      });
-    });
+    $$('[data-del-rel]', root).forEach((b) => { b.addEventListener('click', () => { db.inspetoria.relatorios = db.inspetoria.relatorios.filter((x) => x.id !== b.dataset.delRel); saveDB(); renderCurrentModule(); }); });
 
     $('#btn-save-pln').addEventListener('click', () => {
       const operacao = $('#pln-op').value.trim();
       if (!operacao) return toast('Informe o nome da operação.', 'warning');
-      db.inspetoria.planejamentos.unshift({
-        id: uid('PLN'),
-        operacao,
-        responsavel: $('#pln-resp').value,
-        periodo: $('#pln-per').value.trim(),
-        pontosBase: $('#pln-pb').value.trim(),
-        status: 'Ativo'
-      });
-      saveDB();
-      toast('Planejamento salvo!', 'success');
-      renderCurrentModule();
+      db.inspetoria.planejamentos.unshift({ id: uid('PLN'), operacao, responsavel: $('#pln-resp').value, periodo: $('#pln-per').value.trim(), pontosBase: $('#pln-pb').value.trim(), status: 'Ativo' });
+      state.drawers['drawer-insp-pln'] = false; saveDB(); toast('Planejamento salvo.', 'success'); renderCurrentModule();
     });
 
-    $$('[data-del-pln]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        db.inspetoria.planejamentos = db.inspetoria.planejamentos.filter((x) => x.id !== b.dataset.delPln);
-        saveDB();
-        renderCurrentModule();
-      });
-    });
+    $$('[data-del-pln]', root).forEach((b) => { b.addEventListener('click', () => { db.inspetoria.planejamentos = db.inspetoria.planejamentos.filter((x) => x.id !== b.dataset.delPln); saveDB(); renderCurrentModule(); }); });
   }
 
   // =========================================================================
-  // 8. CAPACITAÇÃO E TREINAMENTO (RICH TEXT + CERTIFICADO PDF HASH)
+  // 8. CAPACITAÇÃO E ENSINO
   // =========================================================================
   function renderCapacitacao(root) {
     root.innerHTML = `
       <div class="folder-tabs">
-        <button class="folder-tab" data-subtab="cursos">🎓 Cursos & Planos de Ensino (${db.capacitacao.cursos.length})</button>
-        <button class="folder-tab" data-subtab="turmas">🏅 Turmas, Frequência & Certificados (${db.capacitacao.matriculas.length})</button>
+        <button class="folder-tab" data-subtab="cursos">Cursos e Planos de Ensino <span class="tab-count">${db.capacitacao.cursos.length}</span></button>
+        <button class="folder-tab" data-subtab="turmas">Turmas e Certificados <span class="tab-count">${db.capacitacao.matriculas.length}</span></button>
       </div>
 
       <div class="subtab-pane" data-pane="cursos">
         <div class="card">
-          <div class="card-header"><div class="card-title">🎓 Cadastrar Novo Curso / Treinamento (Editor Completo)</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Título do Curso / Instrução *</label><input type="text" class="form-control" id="cap-titulo" placeholder="Ex: Curso de Armamento, Tiro e Manuseio Seguro"></div>
-            <div class="form-group"><label>Instrutor / Instituição</label><input type="text" class="form-control" id="cap-inst" placeholder="Nome do instrutor"></div>
-            <div class="form-group"><label>Carga Horária (h)</label><input type="number" min="1" class="form-control" id="cap-ch" value="20"></div>
+          <div class="card-header">
+            <div class="card-title">Cursos e Treinamentos</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-cap-curso">+ Novo Curso</button>
           </div>
-          <div class="form-row">
-            <div class="form-group"><label>Início</label><input type="date" class="form-control" id="cap-ini" value="${todayISO()}"></div>
-            <div class="form-group"><label>Término</label><input type="date" class="form-control" id="cap-fim" value="${addDaysISO(todayISO(), 5)}"></div>
-            <div class="form-group"><label>Status</label><select class="form-control" id="cap-st"><option>Aberto</option><option>Em Andamento</option><option>Concluído</option></select></div>
+          <div class="form-drawer ${state.drawers['drawer-cap-curso'] ? 'open' : ''}" id="drawer-cap-curso">
+            <div class="form-row">
+              <div class="form-group"><label>Título do Curso *</label><input type="text" class="form-control" id="cap-titulo" placeholder="Título do curso ou instrução"></div>
+              <div class="form-group"><label>Instrutor</label><input type="text" class="form-control" id="cap-inst" placeholder="Nome do instrutor"></div>
+              <div class="form-group"><label>Carga Horária (h)</label><input type="number" min="1" class="form-control" id="cap-ch" value="20"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Início</label><input type="date" class="form-control" id="cap-ini" value="${todayISO()}"></div>
+              <div class="form-group"><label>Término</label><input type="date" class="form-control" id="cap-fim" value="${addDaysISO(todayISO(), 5)}"></div>
+              <div class="form-group"><label>Status</label><select class="form-control" id="cap-st"><option>Aberto</option><option>Em Andamento</option><option>Concluído</option></select></div>
+            </div>
+            <div class="form-group"><label>Ementa / Conteúdo Programático</label>${richEditorHTML('rte-cap-ementa', 'Descreva módulos e critérios do treinamento...')}</div>
+            <button class="btn btn-primary" id="btn-save-curso">Salvar Curso</button>
           </div>
-          <div class="form-group"><label>Ementa / Conteúdo Programático (Editor Completo)</label>${richEditorHTML('rte-cap-ementa', 'Descreva módulos, carga prática/teórica, critérios de avaliação...')}</div>
-          <button class="btn btn-primary" id="btn-save-curso">💾 Salvar Curso</button>
-        </div>
 
-        <div class="card">
           <div class="table-wrap">
             <table>
               <thead><tr><th>Curso</th><th>Instrutor</th><th>CH</th><th>Período</th><th>Status</th><th>Ações</th></tr></thead>
@@ -3143,8 +3314,8 @@
                     <td>${fmtDate(c.inicio)} a ${fmtDate(c.fim)}</td>
                     <td><span class="badge ${c.status === 'Concluído' ? 'badge-success' : 'badge-info'}">${esc(c.status)}</span></td>
                     <td style="white-space:nowrap;">
-                      <button class="btn btn-xs btn-primary" data-pdf-curso="${c.id}">🖨️ Plano PDF + Hash</button>
-                      <button class="btn btn-xs btn-danger" data-del-curso="${c.id}">🗑️</button>
+                      <button class="btn btn-xs btn-primary" data-pdf-curso="${c.id}">Plano PDF + Hash</button>
+                      <button class="btn btn-xs btn-danger" data-del-curso="${c.id}">Excluir</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -3156,18 +3327,21 @@
 
       <div class="subtab-pane" data-pane="turmas">
         <div class="card">
-          <div class="card-header"><div class="card-title">🏅 Matricular Servidor & Registrar Aproveitamento</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Curso *</label><select class="form-control" id="tur-curso">${db.capacitacao.cursos.map((c) => `<option value="${c.id}">${esc(c.titulo)}</option>`).join('')}</select></div>
-            <div class="form-group"><label>Servidor (Matrícula RH) *</label><select class="form-control" id="tur-mat">${officerOptionsHTML()}</select></div>
-            <div class="form-group"><label>Frequência (%)</label><input type="number" min="0" max="100" class="form-control" id="tur-freq" value="100"></div>
-            <div class="form-group"><label>Nota Final</label><input type="number" step="0.1" min="0" max="10" class="form-control" id="tur-nota" value="9.5"></div>
-            <div class="form-group"><label>Situação</label><select class="form-control" id="tur-sit"><option>Aprovado</option><option>Cursando</option><option>Reprovado</option></select></div>
+          <div class="card-header">
+            <div class="card-title">Matrículas, Frequência e Certificados</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-cap-turma">+ Matricular Servidor</button>
           </div>
-          <button class="btn btn-primary" id="btn-save-turma">💾 Salvar Registro</button>
-        </div>
+          <div class="form-drawer ${state.drawers['drawer-cap-turma'] ? 'open' : ''}" id="drawer-cap-turma">
+            <div class="form-row">
+              <div class="form-group"><label>Curso *</label><select class="form-control" id="tur-curso">${db.capacitacao.cursos.map((c) => `<option value="${c.id}">${esc(c.titulo)}</option>`).join('')}</select></div>
+              <div class="form-group"><label>Servidor *</label><select class="form-control" id="tur-mat">${officerOptionsHTML()}</select></div>
+              <div class="form-group"><label>Frequência (%)</label><input type="number" min="0" max="100" class="form-control" id="tur-freq" value="100"></div>
+              <div class="form-group"><label>Nota</label><input type="number" step="0.1" min="0" max="10" class="form-control" id="tur-nota" value="9.5"></div>
+              <div class="form-group"><label>Situação</label><select class="form-control" id="tur-sit"><option>Aprovado</option><option>Cursando</option><option>Reprovado</option></select></div>
+            </div>
+            <button class="btn btn-primary" id="btn-save-turma">Salvar Matrícula</button>
+          </div>
 
-        <div class="card">
           <div class="table-wrap">
             <table>
               <thead><tr><th>Servidor</th><th>Curso</th><th>Frequência / Nota</th><th>Situação</th><th>Certificado</th></tr></thead>
@@ -3178,11 +3352,11 @@
                     <tr>
                       <td><strong>${esc(officerLabel(m.matricula))}</strong></td>
                       <td>${esc(cur ? cur.titulo : 'Curso removido')}</td>
-                      <td>${m.frequencia}% • Nota ${m.nota}</td>
+                      <td>${m.frequencia}% | Nota ${m.nota}</td>
                       <td><span class="badge ${m.situacao === 'Aprovado' ? 'badge-success' : 'badge-warning'}">${esc(m.situacao)}</span></td>
                       <td style="white-space:nowrap;">
-                        <button class="btn btn-xs btn-success" data-pdf-cert="${m.id}">🏅 Certificado PDF + Hash</button>
-                        <button class="btn btn-xs btn-danger" data-del-tur="${m.id}">🗑️</button>
+                        <button class="btn btn-xs btn-primary" data-pdf-cert="${m.id}">Certificado PDF + Hash</button>
+                        <button class="btn btn-xs btn-danger" data-del-tur="${m.id}">Excluir</button>
                       </td>
                     </tr>
                   `;
@@ -3195,24 +3369,14 @@
     `;
 
     bindFolderTabs('capacitacao', root);
+    bindDrawers(root);
     bindRichEditors(root);
 
     $('#btn-save-curso').addEventListener('click', () => {
       const titulo = $('#cap-titulo').value.trim();
       if (!titulo) return toast('Informe o título do curso.', 'warning');
-      db.capacitacao.cursos.unshift({
-        id: uid('CUR'),
-        titulo,
-        instrutor: $('#cap-inst').value.trim() || 'Instrutor GCM',
-        cargaHoraria: parseInt($('#cap-ch').value, 10) || 10,
-        inicio: $('#cap-ini').value,
-        fim: $('#cap-fim').value,
-        status: $('#cap-st').value,
-        ementa: getRichHTML('rte-cap-ementa')
-      });
-      saveDB();
-      toast('Curso cadastrado!', 'success');
-      renderCurrentModule();
+      db.capacitacao.cursos.unshift({ id: uid('CUR'), titulo, instrutor: $('#cap-inst').value.trim() || 'Instrutor GCM', cargaHoraria: parseInt($('#cap-ch').value, 10) || 10, inicio: $('#cap-ini').value, fim: $('#cap-fim').value, status: $('#cap-st').value, ementa: getRichHTML('rte-cap-ementa') });
+      state.drawers['drawer-cap-curso'] = false; saveDB(); toast('Curso salvo.', 'success'); renderCurrentModule();
     });
 
     $$('[data-pdf-curso]', root).forEach((b) => {
@@ -3220,95 +3384,55 @@
         const c = db.capacitacao.cursos.find((x) => x.id === b.dataset.pdfCurso);
         if (!c) return;
         generatePDFWithHash({
-          modulo: 'Capacitação e Treinamento',
-          tipo: 'Plano de Curso',
-          numero: c.id,
-          titulo: c.titulo,
-          responsavel: c.instrutor,
+          modulo: 'Capacitação e Ensino', tipo: 'Plano de Curso', numero: c.id, titulo: c.titulo, responsavel: c.instrutor,
           bodyHTML: `<p><strong>Instrutor:</strong> ${esc(c.instrutor)} | <strong>Carga Horária:</strong> ${c.cargaHoraria}h | <strong>Período:</strong> ${fmtDate(c.inicio)} a ${fmtDate(c.fim)}</p><hr>${c.ementa}`
         });
       });
     });
 
-    $$('[data-del-curso]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        db.capacitacao.cursos = db.capacitacao.cursos.filter((x) => x.id !== b.dataset.delCurso);
-        saveDB();
-        renderCurrentModule();
-      });
-    });
+    $$('[data-del-curso]', root).forEach((b) => { b.addEventListener('click', () => { db.capacitacao.cursos = db.capacitacao.cursos.filter((x) => x.id !== b.dataset.delCurso); saveDB(); renderCurrentModule(); }); });
 
     $('#btn-save-turma').addEventListener('click', () => {
-      const cursoId = $('#tur-curso').value;
-      const matricula = $('#tur-mat').value;
-      if (!cursoId || !matricula) return toast('Selecione o curso e o servidor.', 'warning');
-      db.capacitacao.matriculas.unshift({
-        id: uid('MAT'),
-        cursoId,
-        matricula,
-        frequencia: parseInt($('#tur-freq').value, 10) || 100,
-        nota: parseFloat($('#tur-nota').value) || 0,
-        situacao: $('#tur-sit').value
-      });
-      saveDB();
-      toast('Servidor vinculado ao curso!', 'success');
-      renderCurrentModule();
+      const cursoId = $('#tur-curso').value, matricula = $('#tur-mat').value;
+      if (!cursoId || !matricula) return toast('Selecione curso e servidor.', 'warning');
+      db.capacitacao.matriculas.unshift({ id: uid('MAT'), cursoId, matricula, frequencia: parseInt($('#tur-freq').value, 10) || 100, nota: parseFloat($('#tur-nota').value) || 0, situacao: $('#tur-sit').value });
+      state.drawers['drawer-cap-turma'] = false; saveDB(); toast('Matrícula registrada.', 'success'); renderCurrentModule();
     });
 
     $$('[data-pdf-cert]', root).forEach((b) => {
       b.addEventListener('click', () => {
         const m = db.capacitacao.matriculas.find((x) => x.id === b.dataset.pdfCert);
         if (!m) return;
-        const cur = db.capacitacao.cursos.find((c) => c.id === m.cursoId);
-        const srv = findOfficer(m.matricula);
+        const cur = db.capacitacao.cursos.find((c) => c.id === m.cursoId), srv = findOfficer(m.matricula);
         generatePDFWithHash({
-          modulo: 'Capacitação e Treinamento',
-          tipo: 'Certificado de Capacitação',
-          numero: `CERT-${m.id}`,
-          titulo: 'Certificado de Conclusão de Curso',
-          responsavel: cur ? cur.instrutor : 'Coordenação de Ensino GCM',
-          bodyHTML: `
-            <div style="text-align:center; padding:18px 10px; border:2px double #0f172a;">
-              <p style="font-size:12pt;">Certificamos que</p>
-              <h2 style="font-size:16pt; margin:10px 0;">${esc(srv ? srv.nome : m.matricula)}</h2>
-              <p>Matrícula Funcional: <strong>${esc(m.matricula)}</strong></p>
-              <p style="margin-top:12px;">concluiu com aproveitamento o curso <strong>${esc(cur ? cur.titulo : '')}</strong>, realizado no período de ${cur ? fmtDate(cur.inicio) + ' a ' + fmtDate(cur.fim) : '—'}, com carga horária total de <strong>${cur ? cur.cargaHoraria : 0} horas</strong>, frequência de <strong>${m.frequencia}%</strong> e nota <strong>${m.nota}</strong>.</p>
-            </div>
-          `
+          modulo: 'Capacitação e Ensino', tipo: 'Certificado de Conclusão', numero: `CERT-${m.id}`,
+          titulo: 'Certificado de Conclusão de Curso', responsavel: cur ? cur.instrutor : 'Coordenação de Ensino GCM',
+          bodyHTML: `<div style="text-align:center; padding:18px 10px; border:2px double #0f172a;"><p>Certificamos que</p><h2 style="margin:10px 0;">${esc(srv ? srv.nome : m.matricula)}</h2><p>Matrícula: <strong>${esc(m.matricula)}</strong></p><p style="margin-top:12px;">concluiu com aproveitamento o curso <strong>${esc(cur ? cur.titulo : '')}</strong>, com carga horária de <strong>${cur ? cur.cargaHoraria : 0} horas</strong>, frequência de <strong>${m.frequencia}%</strong> e nota <strong>${m.nota}</strong>.</p></div>`
         });
       });
     });
 
-    $$('[data-del-tur]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        db.capacitacao.matriculas = db.capacitacao.matriculas.filter((x) => x.id !== b.dataset.delTur);
-        saveDB();
-        renderCurrentModule();
-      });
-    });
+    $$('[data-del-tur]', root).forEach((b) => { b.addEventListener('click', () => { db.capacitacao.matriculas = db.capacitacao.matriculas.filter((x) => x.id !== b.dataset.delTur); saveDB(); renderCurrentModule(); }); });
   }
 
   // =========================================================================
-  // 9. OUVIDORIA (INTEGRADA AUTOMATICAMENTE AO PORTAL PÚBLICO)
+  // 9. OUVIDORIA (INTEGRADA AO PORTAL PÚBLICO)
   // =========================================================================
   function renderOuvidoria(root) {
-    // Recarrega fila compartilhada caso o Portal Público tenha gravado algo novo
     ouvidoria = readJSON(KEYS.OUVIDORIA, defaultOuvidoria);
 
     root.innerHTML = `
       <div class="folder-tabs">
-        <button class="folder-tab" data-subtab="caixa">📥 Caixa de Entrada — Portal & Presencial (${ouvidoria.length})</button>
-        <button class="folder-tab" data-subtab="nova">➕ Registrar Manifestação Presencial</button>
+        <button class="folder-tab" data-subtab="caixa">Caixa de Entrada (Portal e Presencial) <span class="tab-count">${ouvidoria.length}</span></button>
+        <button class="folder-tab" data-subtab="nova">Registrar Manifestação Presencial</button>
       </div>
 
       <div class="subtab-pane" data-pane="caixa">
-        <div class="alert-box alert-info" style="justify-content:space-between; align-items:center;">
-          <div>
-            <strong>Integração Ativa com o Portal Público:</strong> Toda denúncia, reclamação, elogio ou solicitação enviada pelo cidadão no Portal cai automaticamente nesta fila com número de protocolo.
-          </div>
+        <div class="notice-bar">
+          <div><strong>Integração com Portal Público:</strong> Manifestações enviadas pelo cidadão no Portal Público entram automaticamente nesta fila com protocolo.</div>
           <div style="display:flex; gap:6px;">
-            <button class="btn btn-xs btn-primary" id="btn-ouv-refresh">🔄 Sincronizar Agora</button>
-            <button class="btn btn-xs" id="btn-ouv-simular">🧪 Simular Denúncia do Portal</button>
+            <button class="btn btn-xs btn-primary" id="btn-ouv-refresh">Sincronizar</button>
+            <button class="btn btn-xs" id="btn-ouv-simular">Testar Recebimento</button>
           </div>
         </div>
 
@@ -3321,22 +3445,22 @@
                   <tr>
                     <td>
                       <strong>${esc(o.protocolo)}</strong><br>
-                      <span class="badge ${o.origem === 'Portal Público' ? 'badge-info' : 'badge-neutral'}">${esc(o.origem)}</span>
+                      <span class="badge ${o.origem === 'Portal Público' ? 'badge-info' : ''}">${esc(o.origem)}</span>
                     </td>
                     <td>
                       <strong>${esc(o.tipo)}</strong><br>
-                      <small style="color:var(--text-muted);">${o.sigilo ? '🔒 Anônimo / Sigiloso' : esc(o.cidadao || 'Não identificado')}</small>
+                      <small style="color:var(--text-muted);">${o.sigilo ? 'Anônimo / Sigiloso' : esc(o.cidadao || 'Não identificado')}</small>
                     </td>
-                    <td>${fmtDate(o.data)}<br><small style="color:var(--text-muted);">${esc(o.local || '—')}</small></td>
+                    <td>${fmtDate(o.data)}<br><small style="color:var(--text-muted);">${esc(o.local || '-')}</small></td>
                     <td style="max-width:280px;">${esc(o.relato)}</td>
                     <td>
                       <span class="badge ${o.status === 'Nova' ? 'badge-danger' : o.status === 'Respondida' ? 'badge-success' : 'badge-warning'}">${esc(o.status)}</span>
-                      ${o.encaminhadoCorregedoria ? '<br><span class="badge badge-warning" style="margin-top:4px;">⚖️ Na Corregedoria</span>' : ''}
+                      ${o.encaminhadoCorregedoria ? '<br><span class="badge badge-warning" style="margin-top:4px;">Na Corregedoria</span>' : ''}
                     </td>
                     <td style="white-space:nowrap;">
-                      <button class="btn btn-xs btn-primary" data-tratar-ouv="${o.id}">✍️ Tratar / Responder</button>
-                      <button class="btn btn-xs btn-warning" data-enc-correg="${o.id}" ${o.encaminhadoCorregedoria ? 'disabled' : ''}>⚖️ Corregedoria</button>
-                      <button class="btn btn-xs" data-pdf-ouv="${o.id}">🖨️ PDF + Hash</button>
+                      <button class="btn btn-xs btn-primary" data-tratar-ouv="${o.id}">Tratar</button>
+                      <button class="btn btn-xs" data-enc-correg="${o.id}" ${o.encaminhadoCorregedoria ? 'disabled' : ''}>Corregedoria</button>
+                      <button class="btn btn-xs" data-pdf-ouv="${o.id}">PDF + Hash</button>
                     </td>
                   </tr>
                 `).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Nenhuma manifestação recebida.</td></tr>'}
@@ -3348,28 +3472,21 @@
 
       <div class="subtab-pane" data-pane="nova">
         <div class="card">
-          <div class="card-header"><div class="card-title">➕ Registrar Manifestação Presencial / Telefone / Ofício</div></div>
+          <div class="card-header"><div class="card-title">Registro Presencial / Telefone / Ofício</div></div>
           <div class="form-row">
             <div class="form-group">
-              <label>Tipo de Manifestação</label>
+              <label>Tipo</label>
               <select class="form-control" id="ouv-tipo">
-                <option>Denúncia</option>
-                <option>Reclamação</option>
-                <option>Solicitação de Patrulhamento</option>
-                <option>Elogio</option>
-                <option>Sugestão</option>
+                <option>Denúncia</option><option>Reclamação</option><option>Solicitação de Patrulhamento</option><option>Elogio</option><option>Sugestão</option>
               </select>
             </div>
             <div class="form-group"><label>Nome do Cidadão</label><input type="text" class="form-control" id="ouv-cid" placeholder="Deixe vazio se anônimo"></div>
-            <div class="form-group"><label>Contato (Telefone / E-mail)</label><input type="text" class="form-control" id="ouv-cont" placeholder="(61) ..."></div>
-            <div class="form-group">
-              <label>Sigilo / Anonimato</label>
-              <select class="form-control" id="ouv-sig"><option value="0">Identificado</option><option value="1">Sigiloso / Anônimo</option></select>
-            </div>
+            <div class="form-group"><label>Contato</label><input type="text" class="form-control" id="ouv-cont" placeholder="Telefone ou e-mail"></div>
+            <div class="form-group"><label>Sigilo</label><select class="form-control" id="ouv-sig"><option value="0">Identificado</option><option value="1">Sigiloso / Anônimo</option></select></div>
           </div>
-          <div class="form-group"><label>Local do Fato / Bairro</label><input type="text" class="form-control" id="ouv-local" placeholder="Bairro, quadra ou unidade pública"></div>
-          <div class="form-group"><label>Relato Detalhado *</label><textarea class="form-control" id="ouv-relato" placeholder="Transcreva o relato completo..."></textarea></div>
-          <button class="btn btn-primary" id="btn-save-ouv">💾 Registrar com Protocolo</button>
+          <div class="form-group"><label>Local do Fato</label><input type="text" class="form-control" id="ouv-local" placeholder="Bairro ou unidade pública"></div>
+          <div class="form-group"><label>Relato Completo *</label><textarea class="form-control" id="ouv-relato" placeholder="Transcreva o relato..."></textarea></div>
+          <button class="btn btn-primary" id="btn-save-ouv">Protocolar Manifestação</button>
         </div>
       </div>
     `;
@@ -3378,189 +3495,126 @@
 
     $('#btn-ouv-refresh').addEventListener('click', () => {
       ouvidoria = readJSON(KEYS.OUVIDORIA, defaultOuvidoria);
-      toast('Fila da Ouvidoria sincronizada com o Portal Público!', 'success');
+      toast('Fila sincronizada com o Portal Público.', 'success');
       renderCurrentModule();
     });
 
     $('#btn-ouv-simular').addEventListener('click', () => {
       const proto = `OUV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
       ouvidoria.unshift({
-        id: uid('OUV'),
-        protocolo: proto,
-        origem: 'Portal Público',
-        tipo: 'Denúncia',
-        sigilo: true,
-        cidadao: 'Anônimo',
-        contato: 'Portal Web',
-        data: todayISO(),
-        local: 'Parque Esplanada III — Área Comercial',
-        relato: 'Manifestação de teste enviada pelo Portal Público para validar o recebimento imediato e encaminhamento à Corregedoria.',
-        status: 'Nova',
-        resposta: '',
-        encaminhadoCorregedoria: false
+        id: uid('OUV'), protocolo: proto, origem: 'Portal Público', tipo: 'Denúncia', sigilo: true,
+        cidadao: 'Anônimo', contato: 'Portal Web', data: todayISO(), local: 'Parque Esplanada III',
+        relato: 'Manifestação de teste enviada pelo Portal Público para validação da fila integrada.',
+        status: 'Nova', resposta: '', encaminhadoCorregedoria: false
       });
-      saveOuvidoria();
-      toast(`Nova manifestação recebida do Portal (${proto})!`, 'warning');
-      renderCurrentModule();
+      saveOuvidoria(); toast(`Manifestação recebida (${proto}).`, 'warning'); renderCurrentModule();
     });
 
     $('#btn-save-ouv').addEventListener('click', () => {
       const relato = $('#ouv-relato').value.trim();
-      if (!relato) return toast('Preencha o relato da manifestação.', 'warning');
+      if (!relato) return toast('Preencha o relato.', 'warning');
       const proto = `OUV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
       ouvidoria.unshift({
-        id: uid('OUV'),
-        protocolo: proto,
-        origem: 'Presencial / Intranet',
-        tipo: $('#ouv-tipo').value,
-        sigilo: $('#ouv-sig').value === '1',
-        cidadao: $('#ouv-cid').value.trim() || 'Anônimo',
-        contato: $('#ouv-cont').value.trim(),
-        data: todayISO(),
-        local: $('#ouv-local').value.trim(),
-        relato,
-        status: 'Nova',
-        resposta: '',
-        encaminhadoCorregedoria: false
+        id: uid('OUV'), protocolo: proto, origem: 'Presencial / Intranet', tipo: $('#ouv-tipo').value,
+        sigilo: $('#ouv-sig').value === '1', cidadao: $('#ouv-cid').value.trim() || 'Anônimo',
+        contato: $('#ouv-cont').value.trim(), data: todayISO(), local: $('#ouv-local').value.trim(),
+        relato, status: 'Nova', resposta: '', encaminhadoCorregedoria: false
       });
-      saveOuvidoria();
-      toast(`Manifestação protocolada: ${proto}`, 'success');
-      state.subtabs.ouvidoria = 'caixa';
-      renderCurrentModule();
+      saveOuvidoria(); toast(`Protocolo gerado: ${proto}`, 'success'); state.subtabs.ouvidoria = 'caixa'; renderCurrentModule();
     });
 
-    // Modal de Tratamento / Resposta com Rich Text
     $$('[data-tratar-ouv]', root).forEach((b) => {
       b.addEventListener('click', () => {
         const o = ouvidoria.find((x) => x.id === b.dataset.tratarOuv);
         if (!o) return;
         const body = `
-          <div class="alert-box alert-info">
-            <div><strong>Protocolo:</strong> ${esc(o.protocolo)} • <strong>Tipo:</strong> ${esc(o.tipo)} • <strong>Origem:</strong> ${esc(o.origem)}<br>
-            <strong>Relato:</strong> ${esc(o.relato)}</div>
-          </div>
+          <div class="notice-bar"><div><strong>Protocolo:</strong> ${esc(o.protocolo)} | <strong>Tipo:</strong> ${esc(o.tipo)}<br><strong>Relato:</strong> ${esc(o.relato)}</div></div>
           <div class="form-group">
-            <label>Situação / Status</label>
-            <select class="form-control" id="modal-ouv-st">
-              ${['Nova', 'Em Análise', 'Encaminhada', 'Respondida', 'Arquivada'].map((s) => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-            </select>
+            <label>Situação</label>
+            <select class="form-control" id="modal-ouv-st">${['Nova', 'Em Análise', 'Encaminhada', 'Respondida', 'Arquivada'].map((s) => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
           </div>
-          <div class="form-group">
-            <label>Despacho / Resposta Oficial ao Cidadão (Editor Completo)</label>
-            ${richEditorHTML('rte-modal-ouv', 'Redija o despacho ou resposta oficial...', o.resposta || '')}
-          </div>
+          <div class="form-group"><label>Despacho / Resposta Oficial</label>${richEditorHTML('rte-modal-ouv', 'Redija o despacho ou resposta...', o.resposta || '')}</div>
         `;
-        const footer = `
-          <button class="btn" onclick="window.__closeModal()">Cancelar</button>
-          <button class="btn btn-primary" id="btn-modal-ouv-save">💾 Salvar Tratamento</button>
-        `;
-        openModal(`✍️ Tratar Manifestação — ${o.protocolo}`, body, footer, true);
+        openModal(`Tratar Manifestação - ${o.protocolo}`, body, '<button class="btn" onclick="window.__closeModal()">Cancelar</button><button class="btn btn-primary" id="btn-modal-ouv-save">Salvar</button>', true);
         bindRichEditors($('#app-modal-body'));
         $('#btn-modal-ouv-save').addEventListener('click', () => {
-          o.status = $('#modal-ouv-st').value;
-          o.resposta = getRichHTML('rte-modal-ouv');
-          saveOuvidoria();
-          closeModal();
-          toast('Manifestação atualizada!', 'success');
-          renderCurrentModule();
+          o.status = $('#modal-ouv-st').value; o.resposta = getRichHTML('rte-modal-ouv');
+          saveOuvidoria(); closeModal(); toast('Manifestação atualizada.', 'success'); renderCurrentModule();
         });
       });
     });
 
-    // Encaminhar direto para Corregedoria
     $$('[data-enc-correg]', root).forEach((b) => {
       b.addEventListener('click', () => {
         const o = ouvidoria.find((x) => x.id === b.dataset.encCorreg);
         if (!o) return;
         const num = `AVP-${String(db.corregedoria.procedimentos.length + 1).padStart(3, '0')}/2026-CORREG`;
         db.corregedoria.procedimentos.unshift({
-          id: uid('COR'),
-          numero: num,
-          tipo: 'Averiguação Preliminar',
-          origem: 'Ouvidoria (Portal Público)',
-          protocoloOuvidoria: o.protocolo,
-          investigadoMatricula: '',
-          comissao: 'Comissão Permanente de Corregedoria',
-          dataInstauracao: todayISO(),
-          prazoDias: 30,
-          fase: 'Triagem / Instauração',
-          status: 'Em Andamento',
-          conteudo: `<p><strong>Origem:</strong> Encaminhamento da Ouvidoria — Protocolo <strong>${esc(o.protocolo)}</strong> (${esc(o.tipo)}).</p><p><strong>Local:</strong> ${esc(o.local || '—')}</p><p><strong>Relato:</strong> ${esc(o.relato)}</p>`
+          id: uid('COR'), numero: num, tipo: 'Averiguação Preliminar', origem: 'Ouvidoria (Portal Público)',
+          protocoloOuvidoria: o.protocolo, investigadoMatricula: '', comissao: 'Comissão Permanente de Corregedoria',
+          dataInstauracao: todayISO(), prazoDias: 30, fase: 'Triagem / Instauração', status: 'Em Andamento',
+          conteudo: `<p><strong>Origem:</strong> Ouvidoria - Protocolo ${esc(o.protocolo)} (${esc(o.tipo)}).</p><p><strong>Local:</strong> ${esc(o.local || '-')}</p><p><strong>Relato:</strong> ${esc(o.relato)}</p>`
         });
-        o.encaminhadoCorregedoria = true;
-        o.status = 'Encaminhada';
-        saveOuvidoria();
-        saveDB();
-        toast(`Encaminhado à Corregedoria sob nº ${num}!`, 'success');
-        renderCurrentModule();
+        o.encaminhadoCorregedoria = true; o.status = 'Encaminhada';
+        saveOuvidoria(); saveDB(); toast(`Encaminhado à Corregedoria (${num}).`, 'success'); renderCurrentModule();
       });
     });
 
-    // PDF Ouvidoria
     $$('[data-pdf-ouv]', root).forEach((b) => {
       b.addEventListener('click', () => {
         const o = ouvidoria.find((x) => x.id === b.dataset.pdfOuv);
         if (!o) return;
         generatePDFWithHash({
-          modulo: 'Ouvidoria GCM',
-          tipo: 'Extrato e Resposta de Manifestação',
-          numero: o.protocolo,
-          titulo: `Protocolo de Ouvidoria — ${o.protocolo} (${o.tipo})`,
-          responsavel: 'Ouvidoria GCM Valparaíso',
-          bodyHTML: `
-            <p><strong>Origem:</strong> ${esc(o.origem)} | <strong>Data:</strong> ${fmtDate(o.data)} | <strong>Status:</strong> ${esc(o.status)}</p>
-            <p><strong>Manifestante:</strong> ${o.sigilo ? 'SIGILOSO / ANÔNIMO' : esc(o.cidadao)} | <strong>Local:</strong> ${esc(o.local || '—')}</p>
-            <hr><p><strong>Relato:</strong><br>${esc(o.relato)}</p>
-            <hr><p><strong>Resposta / Providência Adotada:</strong></p>${o.resposta || '<p>Em tramitação.</p>'}
-          `
+          modulo: 'Ouvidoria GCM', tipo: 'Extrato de Manifestação', numero: o.protocolo,
+          titulo: `Protocolo de Ouvidoria - ${o.protocolo}`, responsavel: 'Ouvidoria GCM Valparaíso',
+          bodyHTML: `<p><strong>Origem:</strong> ${esc(o.origem)} | <strong>Data:</strong> ${fmtDate(o.data)} | <strong>Status:</strong> ${esc(o.status)}</p><p><strong>Manifestante:</strong> ${o.sigilo ? 'SIGILOSO' : esc(o.cidadao)} | <strong>Local:</strong> ${esc(o.local || '-')}</p><hr><p><strong>Relato:</strong><br>${esc(o.relato)}</p><hr><p><strong>Resposta:</strong></p>${o.resposta || '<p>Em tramitação.</p>'}`
         });
       });
     });
   }
 
   // =========================================================================
-  // 10. CORREGEDORIA (COMPLETA: AVERIGUAÇÃO, SINDICÂNCIA, PAD, OITIVAS, DECISÕES)
+  // 10. CORREGEDORIA
   // =========================================================================
   function renderCorregedoria(root) {
     root.innerHTML = `
       <div class="folder-tabs">
-        <button class="folder-tab" data-subtab="procs">⚖️ Procedimentos (AVP / Sindicância / PAD) (${db.corregedoria.procedimentos.length})</button>
-        <button class="folder-tab" data-subtab="oitivas">🎙️ Oitivas & Diligências (${db.corregedoria.oitivas.length})</button>
-        <button class="folder-tab" data-subtab="decisoes">📁 Decisões & Histórico Disciplinar (${db.corregedoria.decisoes.length})</button>
+        <button class="folder-tab" data-subtab="procs">Procedimentos (AVP / Sindicância / PAD) <span class="tab-count">${db.corregedoria.procedimentos.length}</span></button>
+        <button class="folder-tab" data-subtab="oitivas">Oitivas e Diligências <span class="tab-count">${db.corregedoria.oitivas.length}</span></button>
+        <button class="folder-tab" data-subtab="decisoes">Decisões e Histórico <span class="tab-count">${db.corregedoria.decisoes.length}</span></button>
       </div>
 
-      <!-- SUB-ABA 1: PROCEDIMENTOS -->
       <div class="subtab-pane" data-pane="procs">
         <div class="card">
-          <div class="card-header"><div class="card-title">⚖️ Instaurar Novo Procedimento Disciplinar / Correcional</div></div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Tipo de Procedimento *</label>
-              <select class="form-control" id="cor-tipo">
-                <option>Averiguação Preliminar</option>
-                <option>Sindicância Investigativa</option>
-                <option>Sindicância Punitiva</option>
-                <option>PAD — Processo Administrativo Disciplinar</option>
-              </select>
+          <div class="card-header">
+            <div class="card-title">Procedimentos Disciplinares e Correcionais</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-cor-proc">+ Instaurar Procedimento</button>
+          </div>
+          <div class="form-drawer ${state.drawers['drawer-cor-proc'] ? 'open' : ''}" id="drawer-cor-proc">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Tipo *</label>
+                <select class="form-control" id="cor-tipo">
+                  <option>Averiguação Preliminar</option><option>Sindicância Investigativa</option><option>Sindicância Punitiva</option><option>PAD - Processo Administrativo Disciplinar</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Número *</label><input type="text" class="form-control" id="cor-num" value="PROC-${String(db.corregedoria.procedimentos.length + 1).padStart(3, '0')}/2026-CORREG"></div>
+              <div class="form-group"><label>Origem</label><select class="form-control" id="cor-orig"><option>Ouvidoria (Portal Público)</option><option>Ofício do Comando</option><option>Relatório de Plantão</option><option>Ministério Público / Judiciário</option><option>De Ofício</option></select></div>
+              <div class="form-group"><label>Protocolo Ouvidoria</label><input type="text" class="form-control" id="cor-proto" placeholder="OUV-2026-..."></div>
             </div>
-            <div class="form-group"><label>Número do Processo *</label><input type="text" class="form-control" id="cor-num" value="PROC-${String(db.corregedoria.procedimentos.length + 1).padStart(3, '0')}/2026-CORREG"></div>
-            <div class="form-group"><label>Origem</label><select class="form-control" id="cor-orig"><option>Ouvidoria (Portal Público)</option><option>Ofício do Comando</option><option>Relatório de Plantão</option><option>Ministério Público / Judiciário</option><option>De Ofício (Corregedoria)</option></select></div>
-            <div class="form-group"><label>Protocolo Ouvidoria (se houver)</label><input type="text" class="form-control" id="cor-proto" placeholder="Ex: OUV-2026-..."></div>
+            <div class="form-row">
+              <div class="form-group"><label>Servidor Investigado</label><select class="form-control" id="cor-mat">${officerOptionsHTML()}</select></div>
+              <div class="form-group"><label>Comissão / Corregedor</label><input type="text" class="form-control" id="cor-com" value="Comissão Permanente de Corregedoria"></div>
+              <div class="form-group"><label>Instauração</label><input type="date" class="form-control" id="cor-data" value="${todayISO()}"></div>
+              <div class="form-group"><label>Prazo Legal (Dias)</label><input type="number" min="5" class="form-control" id="cor-prazo" value="30"></div>
+            </div>
+            <div class="form-group"><label>Portaria Instauradora / Objeto</label>${richEditorHTML('rte-cor-proc', 'Descreva os fatos e determinações da portaria instauradora...')}</div>
+            <button class="btn btn-primary" id="btn-save-corproc">Instaurar Procedimento</button>
           </div>
-          <div class="form-row">
-            <div class="form-group"><label>Servidor Investigado (Matrícula RH)</label><select class="form-control" id="cor-mat">${officerOptionsHTML()}</select></div>
-            <div class="form-group"><label>Comissão / Corregedor</label><input type="text" class="form-control" id="cor-com" value="Comissão Permanente de Corregedoria"></div>
-            <div class="form-group"><label>Data de Instauração</label><input type="date" class="form-control" id="cor-data" value="${todayISO()}"></div>
-            <div class="form-group"><label>Prazo Legal (Dias)</label><input type="number" min="5" class="form-control" id="cor-prazo" value="30"></div>
-          </div>
-          <div class="form-group"><label>Portaria Instauradora / Objeto da Apuração (Editor Completo)</label>${richEditorHTML('rte-cor-proc', 'Descreva os fatos, enquadramento preliminar, portaria instauradora e determinações...')}</div>
-          <button class="btn btn-primary" id="btn-save-corproc">💾 Instaurar Procedimento</button>
-        </div>
 
-        <div class="card">
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Processo / Tipo</th><th>Origem / Ouvidoria</th><th>Investigado (Matrícula)</th><th>Prazo Legal</th><th>Fase / Status</th><th>Ações</th></tr></thead>
+              <thead><tr><th>Processo / Tipo</th><th>Origem</th><th>Investigado</th><th>Prazo Legal</th><th>Fase / Status</th><th>Ações</th></tr></thead>
               <tbody>
                 ${db.corregedoria.procedimentos.map((p) => {
                   const limite = addDaysISO(p.dataInstauracao, p.prazoDias || 30);
@@ -3571,11 +3625,11 @@
                       <td><strong>${esc(p.numero)}</strong><br><small style="color:var(--text-muted);">${esc(p.tipo)}</small></td>
                       <td>${esc(p.origem)}${p.protocoloOuvidoria ? '<br><small>Proto: ' + esc(p.protocoloOuvidoria) + '</small>' : ''}</td>
                       <td><strong>${esc(officerLabel(p.investigadoMatricula))}</strong></td>
-                      <td>Até ${fmtDate(limite)}<br><span class="badge ${prazoBadge}">${p.status === 'Concluído' ? 'Encerrado' : rest < 0 ? 'Vencido há ' + Math.abs(rest) + 'd' : rest + ' dias rest.'}</span></td>
+                      <td>Até ${fmtDate(limite)}<br><span class="badge ${prazoBadge}">${p.status === 'Concluído' ? 'Encerrado' : rest < 0 ? 'Vencido (' + Math.abs(rest) + 'd)' : rest + ' dias'}</span></td>
                       <td>${esc(p.fase)}<br><span class="badge ${p.status === 'Concluído' ? 'badge-success' : 'badge-warning'}">${esc(p.status)}</span></td>
                       <td style="white-space:nowrap;">
-                        <button class="btn btn-xs btn-primary" data-pdf-cor="${p.id}">🖨️ Autos PDF + Hash</button>
-                        <button class="btn btn-xs btn-danger" data-del-cor="${p.id}">🗑️</button>
+                        <button class="btn btn-xs btn-primary" data-pdf-cor="${p.id}">Autos PDF + Hash</button>
+                        <button class="btn btn-xs btn-danger" data-del-cor="${p.id}">Excluir</button>
                       </td>
                     </tr>
                   `;
@@ -3586,24 +3640,23 @@
         </div>
       </div>
 
-      <!-- SUB-ABA 2: OITIVAS & DILIGÊNCIAS -->
       <div class="subtab-pane" data-pane="oitivas">
         <div class="card">
-          <div class="card-header"><div class="card-title">🎙️ Registrar Termo de Oitiva / Diligência</div></div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Procedimento Vinculado *</label>
-              <select class="form-control" id="oit-proc">${db.corregedoria.procedimentos.map((p) => `<option value="${p.id}">${esc(p.numero)} — ${esc(p.tipo)}</option>`).join('')}</select>
-            </div>
-            <div class="form-group"><label>Qualificação (Testemunha / Investigado / Denunciante)</label><input type="text" class="form-control" id="oit-qual" placeholder="Ex: Testemunha / Servidor Investigado"></div>
-            <div class="form-group"><label>Nome do Depoente *</label><input type="text" class="form-control" id="oit-nome" placeholder="Nome completo"></div>
-            <div class="form-group"><label>Data da Oitiva</label><input type="date" class="form-control" id="oit-data" value="${todayISO()}"></div>
+          <div class="card-header">
+            <div class="card-title">Termos de Oitiva e Diligências</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-cor-oit">+ Nova Oitiva</button>
           </div>
-          <div class="form-group"><label>Termo de Declarações / Diligência (Editor Completo)</label>${richEditorHTML('rte-cor-oitiva', 'Transcreva perguntas, respostas e constatações da diligência...')}</div>
-          <button class="btn btn-primary" id="btn-save-oitiva">💾 Salvar Termo de Oitiva</button>
-        </div>
+          <div class="form-drawer ${state.drawers['drawer-cor-oit'] ? 'open' : ''}" id="drawer-cor-oit">
+            <div class="form-row">
+              <div class="form-group"><label>Procedimento *</label><select class="form-control" id="oit-proc">${db.corregedoria.procedimentos.map((p) => `<option value="${p.id}">${esc(p.numero)} - ${esc(p.tipo)}</option>`).join('')}</select></div>
+              <div class="form-group"><label>Qualificação</label><input type="text" class="form-control" id="oit-qual" placeholder="Testemunha / Investigado"></div>
+              <div class="form-group"><label>Nome do Depoente *</label><input type="text" class="form-control" id="oit-nome" placeholder="Nome completo"></div>
+              <div class="form-group"><label>Data</label><input type="date" class="form-control" id="oit-data" value="${todayISO()}"></div>
+            </div>
+            <div class="form-group"><label>Termo de Declarações</label>${richEditorHTML('rte-cor-oitiva', 'Transcreva perguntas e declarações...')}</div>
+            <button class="btn btn-primary" id="btn-save-oitiva">Salvar Termo de Oitiva</button>
+          </div>
 
-        <div class="card">
           <div class="table-wrap">
             <table>
               <thead><tr><th>Procedimento</th><th>Depoente / Qualificação</th><th>Data</th><th>Ações</th></tr></thead>
@@ -3612,12 +3665,12 @@
                   const pr = db.corregedoria.procedimentos.find((p) => p.id === o.procId);
                   return `
                     <tr>
-                      <td><strong>${esc(pr ? pr.numero : '—')}</strong></td>
+                      <td><strong>${esc(pr ? pr.numero : '-')}</strong></td>
                       <td>${esc(o.depoente)}<br><small style="color:var(--text-muted);">${esc(o.qualificacao)}</small></td>
                       <td>${fmtDate(o.data)}</td>
                       <td style="white-space:nowrap;">
-                        <button class="btn btn-xs btn-primary" data-pdf-oit="${o.id}">🖨️ Termo PDF + Hash</button>
-                        <button class="btn btn-xs btn-danger" data-del-oit="${o.id}">🗑️</button>
+                        <button class="btn btn-xs btn-primary" data-pdf-oit="${o.id}">Termo PDF + Hash</button>
+                        <button class="btn btn-xs btn-danger" data-del-oit="${o.id}">Excluir</button>
                       </td>
                     </tr>
                   `;
@@ -3628,32 +3681,27 @@
         </div>
       </div>
 
-      <!-- SUB-ABA 3: DECISÕES & HISTÓRICO DISCIPLINAR -->
       <div class="subtab-pane" data-pane="decisoes">
         <div class="card">
-          <div class="card-header"><div class="card-title">📁 Registrar Relatório Conclusivo & Decisão</div></div>
-          <div class="form-row">
-            <div class="form-group"><label>Procedimento *</label><select class="form-control" id="dec-proc">${db.corregedoria.procedimentos.map((p) => `<option value="${p.id}">${esc(p.numero)} — ${esc(officerLabel(p.investigadoMatricula))}</option>`).join('')}</select></div>
-            <div class="form-group">
-              <label>Resultado / Decisão *</label>
-              <select class="form-control" id="dec-res">
-                <option>Arquivamento por Improcedência</option>
-                <option>Arquivamento por Falta de Provas</option>
-                <option>Termo de Ajustamento de Conduta (TAC)</option>
-                <option>Advertência Escrita</option>
-                <option>Suspensão Disciplinar</option>
-                <option>Conversão em PAD</option>
-                <option>Encaminhamento ao Comando / Demissão</option>
-              </select>
-            </div>
-            <div class="form-group"><label>Data da Decisão</label><input type="date" class="form-control" id="dec-data" value="${todayISO()}"></div>
+          <div class="card-header">
+            <div class="card-title">Relatórios Conclusivos e Decisões</div>
+            <button class="btn btn-sm btn-primary" data-toggle-drawer="drawer-cor-dec">+ Registrar Decisão</button>
           </div>
-          <div class="form-group"><label>Fundamentação / Relatório Final (Editor Completo)</label>${richEditorHTML('rte-cor-dec', 'Redija o relatório conclusivo e a decisão fundamentada...')}</div>
-          <button class="btn btn-success" id="btn-save-dec">⚖️ Registrar Decisão & Concluir Procedimento</button>
-        </div>
+          <div class="form-drawer ${state.drawers['drawer-cor-dec'] ? 'open' : ''}" id="drawer-cor-dec">
+            <div class="form-row">
+              <div class="form-group"><label>Procedimento *</label><select class="form-control" id="dec-proc">${db.corregedoria.procedimentos.map((p) => `<option value="${p.id}">${esc(p.numero)} - ${esc(officerLabel(p.investigadoMatricula))}</option>`).join('')}</select></div>
+              <div class="form-group">
+                <label>Resultado / Decisão *</label>
+                <select class="form-control" id="dec-res">
+                  <option>Arquivamento por Improcedência</option><option>Arquivamento por Falta de Provas</option><option>Termo de Ajustamento de Conduta (TAC)</option><option>Advertência Escrita</option><option>Suspensão Disciplinar</option><option>Conversão em PAD</option><option>Encaminhamento ao Comando</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Data</label><input type="date" class="form-control" id="dec-data" value="${todayISO()}"></div>
+            </div>
+            <div class="form-group"><label>Relatório Final / Fundamentação</label>${richEditorHTML('rte-cor-dec', 'Redija o relatório conclusivo e decisão...')}</div>
+            <button class="btn btn-primary" id="btn-save-dec">Registrar Decisão e Concluir</button>
+          </div>
 
-        <div class="card">
-          <div class="card-header"><div class="card-title">📋 Histórico de Decisões Correcionais</div></div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Processo</th><th>Servidor</th><th>Decisão</th><th>Data</th><th>PDF</th></tr></thead>
@@ -3664,9 +3712,9 @@
                     <td>${esc(officerLabel(d.matricula))}</td>
                     <td><span class="badge ${d.resultado.includes('Arquivamento') ? 'badge-success' : 'badge-danger'}">${esc(d.resultado)}</span></td>
                     <td>${fmtDate(d.data)}</td>
-                    <td><button class="btn btn-xs btn-primary" data-pdf-dec="${d.id}">🖨️ Relatório PDF + Hash</button></td>
+                    <td><button class="btn btn-xs btn-primary" data-pdf-dec="${d.id}">Relatório PDF + Hash</button></td>
                   </tr>
-                `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Nenhuma decisão registrada ainda.</td></tr>'}
+                `).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Nenhuma decisão registrada.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -3675,29 +3723,18 @@
     `;
 
     bindFolderTabs('corregedoria', root);
+    bindDrawers(root);
     bindRichEditors(root);
 
     $('#btn-save-corproc').addEventListener('click', () => {
-      const numero = $('#cor-num').value.trim();
-      const conteudo = getRichHTML('rte-cor-proc');
-      if (!numero || !conteudo) return toast('Preencha o número do processo e a portaria/objeto.', 'warning');
+      const numero = $('#cor-num').value.trim(), conteudo = getRichHTML('rte-cor-proc');
+      if (!numero || !conteudo) return toast('Preencha número e conteúdo.', 'warning');
       db.corregedoria.procedimentos.unshift({
-        id: uid('COR'),
-        numero,
-        tipo: $('#cor-tipo').value,
-        origem: $('#cor-orig').value,
-        protocoloOuvidoria: $('#cor-proto').value.trim(),
-        investigadoMatricula: $('#cor-mat').value,
-        comissao: $('#cor-com').value.trim(),
-        dataInstauracao: $('#cor-data').value,
-        prazoDias: parseInt($('#cor-prazo').value, 10) || 30,
-        fase: 'Instaurado / Instrução',
-        status: 'Em Andamento',
-        conteudo
+        id: uid('COR'), numero, tipo: $('#cor-tipo').value, origem: $('#cor-orig').value, protocoloOuvidoria: $('#cor-proto').value.trim(),
+        investigadoMatricula: $('#cor-mat').value, comissao: $('#cor-com').value.trim(), dataInstauracao: $('#cor-data').value,
+        prazoDias: parseInt($('#cor-prazo').value, 10) || 30, fase: 'Instaurado / Instrução', status: 'Em Andamento', conteudo
       });
-      saveDB();
-      toast(`Procedimento ${numero} instaurado!`, 'success');
-      renderCurrentModule();
+      state.drawers['drawer-cor-proc'] = false; saveDB(); toast(`Procedimento ${numero} instaurado.`, 'success'); renderCurrentModule();
     });
 
     $$('[data-pdf-cor]', root).forEach((b) => {
@@ -3705,40 +3742,19 @@
         const p = db.corregedoria.procedimentos.find((x) => x.id === b.dataset.pdfCor);
         if (!p) return;
         generatePDFWithHash({
-          modulo: 'Corregedoria GCM',
-          tipo: p.tipo,
-          numero: p.numero,
-          titulo: `Autos de ${p.tipo} — ${p.numero}`,
-          responsavel: p.comissao,
-          bodyHTML: `<p><strong>Origem:</strong> ${esc(p.origem)} ${p.protocoloOuvidoria ? '(Ouvidoria: ' + esc(p.protocoloOuvidoria) + ')' : ''}<br><strong>Investigado:</strong> ${esc(officerLabel(p.investigadoMatricula))}<br><strong>Instauração:</strong> ${fmtDate(p.dataInstauracao)} | <strong>Prazo:</strong> ${p.prazoDias} dias | <strong>Fase:</strong> ${esc(p.fase)}</p><hr>${p.conteudo}`
+          modulo: 'Corregedoria GCM', tipo: p.tipo, numero: p.numero, titulo: `Autos de ${p.tipo} - ${p.numero}`, responsavel: p.comissao,
+          bodyHTML: `<p><strong>Origem:</strong> ${esc(p.origem)} | <strong>Investigado:</strong> ${esc(officerLabel(p.investigadoMatricula))}<br><strong>Instauração:</strong> ${fmtDate(p.dataInstauracao)} | <strong>Prazo:</strong> ${p.prazoDias} dias</p><hr>${p.conteudo}`
         });
       });
     });
 
-    $$('[data-del-cor]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        db.corregedoria.procedimentos = db.corregedoria.procedimentos.filter((x) => x.id !== b.dataset.delCor);
-        saveDB();
-        renderCurrentModule();
-      });
-    });
+    $$('[data-del-cor]', root).forEach((b) => { b.addEventListener('click', () => { db.corregedoria.procedimentos = db.corregedoria.procedimentos.filter((x) => x.id !== b.dataset.delCor); saveDB(); renderCurrentModule(); }); });
 
     $('#btn-save-oitiva').addEventListener('click', () => {
-      const procId = $('#oit-proc').value;
-      const depoente = $('#oit-nome').value.trim();
-      const conteudo = getRichHTML('rte-cor-oitiva');
-      if (!procId || !depoente || !conteudo) return toast('Selecione o procedimento, informe o depoente e redija o termo.', 'warning');
-      db.corregedoria.oitivas.unshift({
-        id: uid('OIT'),
-        procId,
-        qualificacao: $('#oit-qual').value.trim() || 'Depoente',
-        depoente,
-        data: $('#oit-data').value,
-        conteudo
-      });
-      saveDB();
-      toast('Termo de oitiva salvo!', 'success');
-      renderCurrentModule();
+      const procId = $('#oit-proc').value, depoente = $('#oit-nome').value.trim(), conteudo = getRichHTML('rte-cor-oitiva');
+      if (!procId || !depoente || !conteudo) return toast('Preencha procedimento, depoente e termo.', 'warning');
+      db.corregedoria.oitivas.unshift({ id: uid('OIT'), procId, qualificacao: $('#oit-qual').value.trim() || 'Depoente', depoente, data: $('#oit-data').value, conteudo });
+      state.drawers['drawer-cor-oit'] = false; saveDB(); toast('Termo de oitiva salvo.', 'success'); renderCurrentModule();
     });
 
     $$('[data-pdf-oit]', root).forEach((b) => {
@@ -3747,45 +3763,21 @@
         if (!o) return;
         const pr = db.corregedoria.procedimentos.find((p) => p.id === o.procId);
         generatePDFWithHash({
-          modulo: 'Corregedoria GCM',
-          tipo: 'Termo de Oitiva / Declarações',
-          numero: o.id,
-          titulo: `Termo de Oitiva — ${pr ? pr.numero : ''}`,
-          responsavel: 'Corregedoria GCM Valparaíso',
-          bodyHTML: `<p><strong>Procedimento:</strong> ${esc(pr ? pr.numero : '—')} | <strong>Data:</strong> ${fmtDate(o.data)}<br><strong>Depoente:</strong> ${esc(o.depoente)} (${esc(o.qualificacao)})</p><hr>${o.conteudo}`
+          modulo: 'Corregedoria GCM', tipo: 'Termo de Oitiva', numero: o.id, titulo: `Termo de Oitiva - ${pr ? pr.numero : ''}`, responsavel: 'Corregedoria GCM Valparaíso',
+          bodyHTML: `<p><strong>Procedimento:</strong> ${esc(pr ? pr.numero : '-')} | <strong>Data:</strong> ${fmtDate(o.data)}<br><strong>Depoente:</strong> ${esc(o.depoente)} (${esc(o.qualificacao)})</p><hr>${o.conteudo}`
         });
       });
     });
 
-    $$('[data-del-oit]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        db.corregedoria.oitivas = db.corregedoria.oitivas.filter((x) => x.id !== b.dataset.delOit);
-        saveDB();
-        renderCurrentModule();
-      });
-    });
+    $$('[data-del-oit]', root).forEach((b) => { b.addEventListener('click', () => { db.corregedoria.oitivas = db.corregedoria.oitivas.filter((x) => x.id !== b.dataset.delOit); saveDB(); renderCurrentModule(); }); });
 
     $('#btn-save-dec').addEventListener('click', () => {
-      const procId = $('#dec-proc').value;
-      const conteudo = getRichHTML('rte-cor-dec');
-      if (!procId || !conteudo) return toast('Selecione o procedimento e redija o relatório conclusivo.', 'warning');
+      const procId = $('#dec-proc').value, conteudo = getRichHTML('rte-cor-dec');
+      if (!procId || !conteudo) return toast('Selecione o procedimento e redija a decisão.', 'warning');
       const pr = db.corregedoria.procedimentos.find((p) => p.id === procId);
-      if (pr) {
-        pr.status = 'Concluído';
-        pr.fase = 'Decisão Final';
-      }
-      db.corregedoria.decisoes.unshift({
-        id: uid('DEC'),
-        procId,
-        procNumero: pr ? pr.numero : procId,
-        matricula: pr ? pr.investigadoMatricula : '',
-        resultado: $('#dec-res').value,
-        data: $('#dec-data').value,
-        conteudo
-      });
-      saveDB();
-      toast('Decisão registrada e procedimento concluído!', 'success');
-      renderCurrentModule();
+      if (pr) { pr.status = 'Concluído'; pr.fase = 'Decisão Final'; }
+      db.corregedoria.decisoes.unshift({ id: uid('DEC'), procId, procNumero: pr ? pr.numero : procId, matricula: pr ? pr.investigadoMatricula : '', resultado: $('#dec-res').value, data: $('#dec-data').value, conteudo });
+      state.drawers['drawer-cor-dec'] = false; saveDB(); toast('Decisão registrada.', 'success'); renderCurrentModule();
     });
 
     $$('[data-pdf-dec]', root).forEach((b) => {
@@ -3793,11 +3785,7 @@
         const d = db.corregedoria.decisoes.find((x) => x.id === b.dataset.pdfDec);
         if (!d) return;
         generatePDFWithHash({
-          modulo: 'Corregedoria GCM',
-          tipo: 'Relatório Conclusivo & Decisão',
-          numero: d.procNumero,
-          titulo: `Decisão Correcional — ${d.procNumero}`,
-          responsavel: 'Corregedor Geral GCM Valparaíso',
+          modulo: 'Corregedoria GCM', tipo: 'Relatório Conclusivo e Decisão', numero: d.procNumero, titulo: `Decisão Correcional - ${d.procNumero}`, responsavel: 'Corregedor Geral GCM Valparaíso',
           bodyHTML: `<p><strong>Processo:</strong> ${esc(d.procNumero)} | <strong>Servidor:</strong> ${esc(officerLabel(d.matricula))}<br><strong>Resultado:</strong> ${esc(d.resultado)} | <strong>Data:</strong> ${fmtDate(d.data)}</p><hr>${d.conteudo}`
         });
       });
@@ -3805,7 +3793,7 @@
   }
 
   // =========================================================================
-  // 11. COMUNICAÇÃO & PORTAL PÚBLICO (PUBLICAÇÃO AUTOMÁTICA EM NOTÍCIAS)
+  // 11. COMUNICAÇÃO & PORTAL PÚBLICO
   // =========================================================================
   function renderComunicacao(root) {
     noticias = readJSON(KEYS.NOTICIAS, defaultNoticias);
@@ -3813,23 +3801,24 @@
 
     root.innerHTML = `
       <div class="folder-tabs">
-        <button class="folder-tab" data-subtab="publicar">✍️ ${ed ? 'Editando Matéria' : 'Publicar Nova Notícia no Portal'}</button>
-        <button class="folder-tab" data-subtab="lista">📰 Notícias Publicadas & Prévia (${noticias.length})</button>
+        <button class="folder-tab" data-subtab="publicar">${ed ? 'Editando Matéria' : 'Publicar Nova Notícia no Portal'}</button>
+        <button class="folder-tab" data-subtab="lista">Notícias Publicadas <span class="tab-count">${noticias.length}</span></button>
       </div>
 
       <div class="subtab-pane" data-pane="publicar">
-        <div class="alert-box alert-success">
-          <div><strong>Publicação Direta no Portal Público:</strong> Toda matéria salva com status <strong>Publicado</strong> cai automaticamente na seção de <strong>Notícias</strong> do Portal Público com a foto anexada e toda a formatação de cores/fontes.</div>
+        <div class="notice-bar success">
+          <div><strong>Publicação Integrada:</strong> Toda matéria salva com status <strong>Publicado</strong> cai automaticamente na seção de Notícias do Portal Público com a foto anexada e toda a formatação.</div>
+          <a class="btn btn-xs" href="../index.html" target="_blank" rel="noopener">Abrir Portal Público</a>
         </div>
         <div class="card">
           <div class="card-header">
-            <div class="card-title">📰 ${ed ? 'Editar Matéria: ' + esc(ed.titulo) : 'Nova Matéria para o Portal Público'}</div>
+            <div class="card-title">${ed ? 'Editar Matéria: ' + esc(ed.titulo) : 'Nova Matéria para o Portal Público'}</div>
             ${ed ? '<button class="btn btn-xs btn-ghost" id="btn-news-cancel-edit">Cancelar Edição</button>' : ''}
           </div>
           <div class="form-row">
             <div class="form-group" style="grid-column: span 2;">
               <label>Título da Matéria *</label>
-              <input type="text" class="form-control" id="news-titulo" value="${esc(ed?.titulo || '')}" placeholder="Ex: GCM Valparaíso realiza operação preventiva nas escolas municipais">
+              <input type="text" class="form-control" id="news-titulo" value="${esc(ed?.titulo || '')}" placeholder="Título principal da matéria">
             </div>
             <div class="form-group">
               <label>Categoria</label>
@@ -3839,48 +3828,45 @@
             </div>
           </div>
           <div class="form-group">
-            <label>Resumo / Chamada da Matéria (aparece no card do Portal) *</label>
-            <input type="text" class="form-control" id="news-resumo" value="${esc(ed?.resumo || '')}" placeholder="Breve resumo exibido na capa de Notícias do Portal Público...">
+            <label>Resumo / Chamada (exibido no card do Portal) *</label>
+            <input type="text" class="form-control" id="news-resumo" value="${esc(ed?.resumo || '')}" placeholder="Resumo objetivo da notícia">
           </div>
           <div class="form-row">
             <div class="form-group"><label>Autor / Assessoria</label><input type="text" class="form-control" id="news-autor" value="${esc(ed?.autor || 'Assessoria de Comunicação GCM')}"></div>
-            <div class="form-group"><label>Data da Publicação</label><input type="date" class="form-control" id="news-data" value="${esc(ed?.data || todayISO())}"></div>
+            <div class="form-group"><label>Data</label><input type="date" class="form-control" id="news-data" value="${esc(ed?.data || todayISO())}"></div>
             <div class="form-group">
               <label>Status</label>
               <select class="form-control" id="news-status">
-                <option value="Publicado" ${(!ed || ed.status === 'Publicado') ? 'selected' : ''}>Publicado (Cai no Portal Agora)</option>
+                <option value="Publicado" ${(!ed || ed.status === 'Publicado') ? 'selected' : ''}>Publicado (Enviar ao Portal)</option>
                 <option value="Rascunho" ${ed?.status === 'Rascunho' ? 'selected' : ''}>Rascunho (Somente Intranet)</option>
               </select>
             </div>
             <div class="form-group">
-              <label>Destaque na Capa</label>
+              <label>Destaque</label>
               <select class="form-control" id="news-dest">
-                <option value="1" ${ed?.destaque ? 'selected' : ''}>Sim — Destaque Principal</option>
+                <option value="1" ${ed?.destaque ? 'selected' : ''}>Sim</option>
                 <option value="0" ${!ed?.destaque ? 'selected' : ''}>Normal</option>
               </select>
             </div>
           </div>
 
           <div class="form-group">
-            <label>Anexar Foto da Matéria (JPG / PNG / WebP)</label>
+            <label>Foto da Matéria (JPG / PNG / WebP)</label>
             <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
               <input type="file" class="form-control" id="news-foto-input" accept="image/*" style="max-width:340px;">
               <input type="hidden" id="news-foto-data" value="${esc(ed?.foto || '')}">
-              <div id="news-foto-preview" style="width:140px; height:84px; border:1px dashed var(--border-strong); border-radius:6px; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--text-muted); background:var(--bg-input);">
+              <div id="news-foto-preview" style="width:136px; height:80px; border:1px dashed var(--border-strong); border-radius:5px; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--text-muted); background:var(--bg-input);">
                 ${ed?.foto ? `<img src="${ed.foto}" style="width:100%; height:100%; object-fit:cover;">` : 'Prévia da Foto'}
               </div>
             </div>
           </div>
 
           <div class="form-group">
-            <label>Texto Completo da Matéria (Editor Completo com Cores, Fontes, Negrito, Sublinhado e Listas) *</label>
-            ${richEditorHTML('rte-news-body', 'Escreva o texto completo da notícia com cores, fontes, negrito, sublinhado...', ed?.conteudo || '')}
+            <label>Texto Completo da Matéria (Editor de Texto Completo) *</label>
+            ${richEditorHTML('rte-news-body', 'Redija o texto completo da notícia...', ed?.conteudo || '')}
           </div>
 
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="btn btn-success" id="btn-save-news">🚀 ${ed ? 'Atualizar Matéria no Portal' : 'Publicar Nova Notícia no Portal Público'}</button>
-            <a class="btn" href="../index.html" target="_blank" rel="noopener">🌐 Ver Portal Público</a>
-          </div>
+          <button class="btn btn-primary" id="btn-save-news">${ed ? 'Atualizar Matéria' : 'Publicar Nova Notícia no Portal'}</button>
         </div>
       </div>
 
@@ -3889,21 +3875,21 @@
           ${noticias.map((n) => `
             <div class="news-card">
               <div class="news-thumb">
-                ${n.foto ? `<img src="${n.foto}" alt="${esc(n.titulo)}" style="width:100%; height:100%; object-fit:cover;" onerror="this.style.display='none';">` : 'Sem foto anexada'}
+                ${n.foto ? `<img src="${n.foto}" alt="${esc(n.titulo)}" style="width:100%; height:100%; object-fit:cover;" onerror="this.style.display='none';">` : 'Sem imagem'}
               </div>
               <div class="news-body">
                 <div style="display:flex; justify-content:space-between; gap:6px;">
                   <span class="badge badge-info">${esc(n.categoria)}</span>
-                  <span class="badge ${n.status === 'Publicado' ? 'badge-success' : 'badge-neutral'}">${esc(n.status)}</span>
+                  <span class="badge ${n.status === 'Publicado' ? 'badge-success' : ''}">${esc(n.status)}</span>
                 </div>
                 <h4 style="font-size:14px;">${esc(n.titulo)}</h4>
                 <p style="font-size:12px; color:var(--text-secondary);">${esc(n.resumo)}</p>
-                <small style="color:var(--text-muted);">${fmtDate(n.data)} • ${esc(n.autor)}</small>
+                <small style="color:var(--text-muted);">${fmtDate(n.data)} | ${esc(n.autor)}</small>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:auto; padding-top:8px; border-top:1px solid var(--border-color);">
-                  <button class="btn btn-xs btn-primary" data-prev-news="${n.id}">👁️ Prévia</button>
-                  <button class="btn btn-xs" data-edit-news="${n.id}">✏️ Editar</button>
-                  <button class="btn btn-xs" data-pdf-news="${n.id}">🖨️ Release PDF + Hash</button>
-                  <button class="btn btn-xs btn-danger" data-del-news="${n.id}">🗑️</button>
+                  <button class="btn btn-xs btn-primary" data-prev-news="${n.id}">Prévia</button>
+                  <button class="btn btn-xs" data-edit-news="${n.id}">Editar</button>
+                  <button class="btn btn-xs" data-pdf-news="${n.id}">PDF + Hash</button>
+                  <button class="btn btn-xs btn-danger" data-del-news="${n.id}">Excluir</button>
                 </div>
               </div>
             </div>
@@ -3916,10 +3902,7 @@
     bindRichEditors(root);
 
     if ($('#btn-news-cancel-edit')) {
-      $('#btn-news-cancel-edit').addEventListener('click', () => {
-        state.editingNewsId = null;
-        renderCurrentModule();
-      });
+      $('#btn-news-cancel-edit').addEventListener('click', () => { state.editingNewsId = null; renderCurrentModule(); });
     }
 
     $('#news-foto-input').addEventListener('change', async (e) => {
@@ -3929,33 +3912,21 @@
         const dataUrl = await resizeImageFile(f, 900, 0.8);
         $('#news-foto-data').value = dataUrl;
         $('#news-foto-preview').innerHTML = `<img src="${dataUrl}" style="width:100%; height:100%; object-fit:cover;">`;
-        toast('Foto anexada e otimizada para o Portal!', 'success');
+        toast('Foto anexada.', 'success');
       } catch (err) {
-        toast('Erro ao carregar foto.', 'danger');
+        toast('Erro ao carregar imagem.', 'danger');
       }
     });
 
     $('#btn-save-news').addEventListener('click', () => {
-      const titulo = $('#news-titulo').value.trim();
-      const resumo = $('#news-resumo').value.trim();
-      const conteudo = getRichHTML('rte-news-body');
-      if (!titulo || !resumo || !conteudo) {
-        return toast('Preencha Título, Resumo e Texto Completo da matéria.', 'warning');
-      }
-
+      const titulo = $('#news-titulo').value.trim(), resumo = $('#news-resumo').value.trim(), conteudo = getRichHTML('rte-news-body');
+      if (!titulo || !resumo || !conteudo) return toast('Preencha Título, Resumo e Texto Completo.', 'warning');
       const item = {
-        id: state.editingNewsId || uid('NOT'),
-        titulo,
-        resumo,
-        categoria: $('#news-cat').value,
-        autor: $('#news-autor').value.trim() || 'Assessoria GCM',
-        data: $('#news-data').value || todayISO(),
-        status: $('#news-status').value,
-        destaque: $('#news-dest').value === '1',
-        foto: $('#news-foto-data').value || '',
-        conteudo
+        id: state.editingNewsId || uid('NOT'), titulo, resumo, categoria: $('#news-cat').value,
+        autor: $('#news-autor').value.trim() || 'Assessoria GCM', data: $('#news-data').value || todayISO(),
+        status: $('#news-status').value, destaque: $('#news-dest').value === '1',
+        foto: $('#news-foto-data').value || '', conteudo
       };
-
       if (state.editingNewsId) {
         const idx = noticias.findIndex((n) => n.id === state.editingNewsId);
         if (idx >= 0) noticias[idx] = item;
@@ -3964,7 +3935,7 @@
         noticias.unshift(item);
       }
       saveNoticias();
-      toast(item.status === 'Publicado' ? 'Notícia publicada automaticamente no Portal Público!' : 'Rascunho salvo na Intranet!', 'success');
+      toast(item.status === 'Publicado' ? 'Notícia publicada no Portal Público.' : 'Rascunho salvo.', 'success');
       state.subtabs.comunicacao = 'lista';
       renderCurrentModule();
     });
@@ -3973,24 +3944,19 @@
       b.addEventListener('click', () => {
         const n = noticias.find((x) => x.id === b.dataset.prevNews);
         if (!n) return;
-        const body = `
-          ${n.foto ? `<img src="${n.foto}" style="width:100%; max-height:280px; object-fit:cover; border-radius:8px; margin-bottom:14px;">` : ''}
-          <span class="badge badge-info">${esc(n.categoria)}</span> <small style="color:var(--text-muted); margin-left:6px;">${fmtDate(n.data)} • ${esc(n.autor)}</small>
-          <h2 style="margin:10px 0 6px;">${esc(n.titulo)}</h2>
-          <p style="color:var(--text-secondary); margin-bottom:14px;"><em>${esc(n.resumo)}</em></p>
-          <hr style="border:none; border-top:1px solid var(--border-color); margin-bottom:14px;">
+        openModal('Pré-visualização no Portal Público', `
+          ${n.foto ? `<img src="${n.foto}" style="width:100%; max-height:280px; object-fit:cover; border-radius:6px; margin-bottom:12px;">` : ''}
+          <span class="badge badge-info">${esc(n.categoria)}</span> <small style="color:var(--text-muted); margin-left:6px;">${fmtDate(n.data)} | ${esc(n.autor)}</small>
+          <h2 style="margin:8px 0 6px;">${esc(n.titulo)}</h2>
+          <p style="color:var(--text-secondary); margin-bottom:12px;"><em>${esc(n.resumo)}</em></p>
+          <hr style="border:none; border-top:1px solid var(--border-color); margin-bottom:12px;">
           <div>${n.conteudo}</div>
-        `;
-        openModal('👁️ Pré-visualização no Portal Público', body, '<button class="btn" onclick="window.__closeModal()">Fechar</button>', true);
+        `, '<button class="btn" onclick="window.__closeModal()">Fechar</button>', true);
       });
     });
 
     $$('[data-edit-news]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        state.editingNewsId = b.dataset.editNews;
-        state.subtabs.comunicacao = 'publicar';
-        renderCurrentModule();
-      });
+      b.addEventListener('click', () => { state.editingNewsId = b.dataset.editNews; state.subtabs.comunicacao = 'publicar'; renderCurrentModule(); });
     });
 
     $$('[data-pdf-news]', root).forEach((b) => {
@@ -3998,23 +3964,14 @@
         const n = noticias.find((x) => x.id === b.dataset.pdfNews);
         if (!n) return;
         generatePDFWithHash({
-          modulo: 'Comunicação Social GCM',
-          tipo: 'Release / Nota Oficial de Imprensa',
-          numero: n.id,
-          titulo: n.titulo,
-          responsavel: n.autor,
-          bodyHTML: `<p><strong>Categoria:</strong> ${esc(n.categoria)} | <strong>Data:</strong> ${fmtDate(n.data)} | <strong>Status no Portal:</strong> ${esc(n.status)}</p><p><em>${esc(n.resumo)}</em></p>${n.foto ? `<p><img src="${n.foto}" style="max-width:100%; max-height:220px; object-fit:cover;"></p>` : ''}<hr>${n.conteudo}`
+          modulo: 'Comunicação Social GCM', tipo: 'Release / Nota Oficial', numero: n.id, titulo: n.titulo, responsavel: n.autor,
+          bodyHTML: `<p><strong>Categoria:</strong> ${esc(n.categoria)} | <strong>Data:</strong> ${fmtDate(n.data)}</p><p><em>${esc(n.resumo)}</em></p>${n.foto ? `<p><img src="${n.foto}" style="max-width:100%; max-height:220px; object-fit:cover;"></p>` : ''}<hr>${n.conteudo}`
         });
       });
     });
 
     $$('[data-del-news]', root).forEach((b) => {
-      b.addEventListener('click', () => {
-        if (!confirm('Remover esta notícia do Portal e da Intranet?')) return;
-        noticias = noticias.filter((x) => x.id !== b.dataset.delNews);
-        saveNoticias();
-        renderCurrentModule();
-      });
+      b.addEventListener('click', () => { if (!confirm('Remover esta notícia?')) return; noticias = noticias.filter((x) => x.id !== b.dataset.delNews); saveNoticias(); renderCurrentModule(); });
     });
   }
 
@@ -4036,7 +3993,7 @@
   };
 
   function updateSidebarBadges() {
-    const toxPend = db.rh.efetivo.filter((o) => getOfficerToxStatus(o.matricula).code !== 'valido').length;
+    const rhPend = db.rh.extras.filter((x) => x.status === 'Solicitado').length + db.rh.efetivo.filter((o) => getOfficerToxStatus(o.matricula).code !== 'valido').length;
     const cautAbertas = db.armamento.cautelas.filter((c) => c.status === 'Aberta').length;
     const ouvNovas = ouvidoria.filter((o) => o.status === 'Nova').length;
     const corAtivos = db.corregedoria.procedimentos.filter((p) => p.status === 'Em Andamento').length;
@@ -4047,7 +4004,7 @@
       el.textContent = n;
       el.style.display = n > 0 ? 'inline-block' : 'none';
     };
-    setB('badge-rh', toxPend);
+    setB('badge-rh', rhPend);
     setB('badge-armamento', cautAbertas);
     setB('badge-ouvidoria', ouvNovas);
     setB('badge-corregedoria', corAtivos);
@@ -4058,11 +4015,7 @@
     const meta = MODULE_META[state.module] || MODULE_META.dashboard;
     $('#topbar-module-title').textContent = meta.title;
     $('#topbar-module-sub').textContent = meta.sub;
-
-    $$('.nav-item').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.module === state.module);
-    });
-
+    $$('.nav-item').forEach((btn) => btn.classList.toggle('active', btn.dataset.module === state.module));
     const fn = RENDERERS[state.module];
     if (fn) fn(root);
     updateSidebarBadges();
@@ -4077,39 +4030,28 @@
   };
 
   function init() {
-    // Tema inicial: Modo Noturno por padrão
-    const savedTheme = localStorage.getItem(KEYS.THEME) || 'dark';
+    // Modo Claro (Azul Institucional) por padrão; Modo Noturno = Preto fosco
+    const savedTheme = localStorage.getItem(KEYS.THEME) || 'light';
     applyTheme(savedTheme);
 
     $('#btn-theme-toggle').addEventListener('click', toggleTheme);
     $('#btn-open-hash-modal').addEventListener('click', () => openHashVerifierModal());
     $('#app-modal-close').addEventListener('click', closeModal);
-    $('#app-modal').addEventListener('click', (e) => {
-      if (e.target.id === 'app-modal') closeModal();
-    });
+    $('#app-modal').addEventListener('click', (e) => { if (e.target.id === 'app-modal') closeModal(); });
+    $('#btn-menu-toggle').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
 
-    $('#btn-menu-toggle').addEventListener('click', () => {
-      $('#sidebar').classList.toggle('open');
-    });
+    $$('.nav-item').forEach((btn) => btn.addEventListener('click', () => window.__goModule(btn.dataset.module)));
 
-    $$('.nav-item').forEach((btn) => {
-      btn.addEventListener('click', () => window.__goModule(btn.dataset.module));
-    });
-
-    // Exportar Backup JSON
     $('#btn-backup-export').addEventListener('click', () => {
       const pack = { exportedAt: nowBR(), db, noticias, ouvidoria, hashRegistry };
       const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = `backup-intranet-gcm-${todayISO()}.json`;
-      a.click();
+      a.href = url; a.download = `backup-intranet-gcm-${todayISO()}.json`; a.click();
       URL.revokeObjectURL(url);
-      toast('Backup JSON exportado!', 'success');
+      toast('Backup JSON exportado.', 'success');
     });
 
-    // Importar Backup JSON
     $('#btn-backup-import').addEventListener('click', () => $('#input-backup-file').click());
     $('#input-backup-file').addEventListener('change', (e) => {
       const f = e.target.files[0];
@@ -4118,11 +4060,11 @@
       reader.onload = () => {
         try {
           const pack = JSON.parse(reader.result);
-          if (pack.db) { db = pack.db; saveDB(); }
+          if (pack.db) { db = pack.db; if (!db.rh.extras) db.rh.extras = []; saveDB(); }
           if (pack.noticias) { noticias = pack.noticias; saveNoticias(); }
           if (pack.ouvidoria) { ouvidoria = pack.ouvidoria; saveOuvidoria(); }
           if (pack.hashRegistry) { hashRegistry = pack.hashRegistry; saveHashes(); }
-          toast('Backup restaurado com sucesso!', 'success');
+          toast('Backup restaurado com sucesso.', 'success');
           renderCurrentModule();
         } catch (err) {
           toast('Arquivo de backup inválido.', 'danger');
@@ -4132,11 +4074,10 @@
       e.target.value = '';
     });
 
-    // Sincronização em tempo real entre abas (Portal Público <-> Intranet)
     window.addEventListener('storage', (e) => {
       if (e.key === KEYS.OUVIDORIA) {
         ouvidoria = readJSON(KEYS.OUVIDORIA, defaultOuvidoria);
-        toast('Nova manifestação recebida do Portal Público!', 'warning');
+        toast('Nova manifestação recebida do Portal Público.', 'warning');
         updateSidebarBadges();
         if (state.module === 'ouvidoria' || state.module === 'dashboard') renderCurrentModule();
       }
@@ -4144,9 +4085,7 @@
         noticias = readJSON(KEYS.NOTICIAS, defaultNoticias);
         if (state.module === 'comunicacao') renderCurrentModule();
       }
-      if (e.key === KEYS.THEME && e.newValue) {
-        applyTheme(e.newValue);
-      }
+      if (e.key === KEYS.THEME && e.newValue) applyTheme(e.newValue);
     });
 
     renderCurrentModule();

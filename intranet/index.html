@@ -6,90 +6,85 @@
   <title>Intranet Institucional — GCM Valparaíso de Goiás</title>
   <link rel="stylesheet" href="intranet.css">
 </head>
-<body class="theme-dark">
+<body class="theme-light">
   <div class="app-shell">
-    <!-- Sidebar Institucional -->
+    <!-- Barra Lateral Institucional -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
         <div class="brand-crest">
-          <img src="../logo.png" alt="GCM Valparaíso" onerror="this.style.display='none'; this.parentElement.innerHTML='<strong>GCM</strong>';">
+          <img src="../logo.png" alt="GCM Valparaíso" onerror="this.style.display='none'; this.parentElement.textContent='GCM';">
         </div>
         <div class="brand-text">
           <h1>INTRANET GCM</h1>
-          <span>Valparaíso de Goiás • v2.0</span>
+          <span>Valparaíso de Goiás</span>
         </div>
       </div>
 
       <nav class="sidebar-nav" id="sidebar-nav">
         <div class="nav-group-label">Visão Geral</div>
         <button class="nav-item active" data-module="dashboard">
-          <span class="nav-icon">🏛️</span>
-          <span>Painel Executivo & Hash</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Painel Executivo</span>
         </button>
 
         <div class="nav-group-label">Alta Gestão</div>
         <button class="nav-item" data-module="comando">
-          <span class="nav-icon">⭐</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
           <span>Gabinete de Comando</span>
         </button>
         <button class="nav-item" data-module="subcomando">
-          <span class="nav-icon">🎖️</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>Gabinete de Subcomando</span>
         </button>
 
-        <div class="nav-group-label">Administrativo & Logística</div>
+        <div class="nav-group-label">Pessoal &amp; Logística</div>
         <button class="nav-item" data-module="rh">
-          <span class="nav-icon">👥</span>
-          <span>RH e Efetivo de Carreira</span>
-          <span class="nav-badge warn" id="badge-rh" style="display:none;">0</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>RH e Efetivo</span>
+          <span class="nav-badge" id="badge-rh" style="display:none;">0</span>
         </button>
         <button class="nav-item" data-module="armamento">
-          <span class="nav-icon">🛡️</span>
-          <span>Armamento, Munição e Porte</span>
-          <span class="nav-badge info" id="badge-armamento" style="display:none;">0</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Armamento e Porte</span>
+          <span class="nav-badge" id="badge-armamento" style="display:none;">0</span>
         </button>
         <button class="nav-item" data-module="patrimonio">
-          <span class="nav-icon">📦</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
           <span>Patrimônio</span>
         </button>
 
-        <div class="nav-group-label">Operacional & Ensino</div>
+        <div class="nav-group-label">Operacional &amp; Ensino</div>
         <button class="nav-item" data-module="inspetoria">
-          <span class="nav-icon">🚓</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
           <span>Inspetoria de Operações</span>
         </button>
         <button class="nav-item" data-module="capacitacao">
-          <span class="nav-icon">🎓</span>
-          <span>Capacitação e Treinamento</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span>Capacitação e Ensino</span>
         </button>
 
         <div class="nav-group-label">Controle Interno</div>
         <button class="nav-item" data-module="ouvidoria">
-          <span class="nav-icon">📣</span>
-          <span>Ouvidoria (Portal)</span>
-          <span class="nav-badge" id="badge-ouvidoria" style="display:none;">0</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Ouvidoria</span>
+          <span class="nav-badge alert" id="badge-ouvidoria" style="display:none;">0</span>
         </button>
         <button class="nav-item" data-module="corregedoria">
-          <span class="nav-icon">⚖️</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="12" y1="3" x2="12" y2="21"/><path d="M5 7h14"/><path d="M4 15l3-8 3 8a3 3 0 0 1-6 0z"/><path d="M14 15l3-8 3 8a3 3 0 0 1-6 0z"/></svg>
           <span>Corregedoria</span>
-          <span class="nav-badge warn" id="badge-corregedoria" style="display:none;">0</span>
+          <span class="nav-badge" id="badge-corregedoria" style="display:none;">0</span>
         </button>
 
         <div class="nav-group-label">Comunicação Social</div>
         <button class="nav-item" data-module="comunicacao">
-          <span class="nav-icon">📰</span>
-          <span>Comunicação & Portal Público</span>
+          <svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6z"/></svg>
+          <span>Comunicação &amp; Portal</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
-        <a class="portal-link" href="../index.html" target="_blank" rel="noopener">
-          🌐 Abrir Portal Público
-        </a>
-        <div style="display:flex; gap:6px;">
-          <a class="portal-link" style="flex:1;" href="../escala/index.html" target="_blank" rel="noopener">📅 Escala</a>
-          <a class="portal-link" style="flex:1;" href="../cco/index.html" target="_blank" rel="noopener">📡 CCO</a>
-        </div>
+        <span>Sistema Integrado GCM</span>
+        <span>v3.0</span>
       </div>
     </aside>
 
@@ -97,33 +92,34 @@
     <div class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="menu-toggle" id="btn-menu-toggle" aria-label="Abrir menu">☰</button>
+          <button class="menu-toggle" id="btn-menu-toggle" aria-label="Abrir menu">
+            <svg class="icon-svg" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
           <div class="topbar-title">
-            <h2 id="topbar-module-title">Painel Executivo & Autenticação Hash</h2>
-            <p id="topbar-module-sub">Guarda Civil Municipal de Valparaíso de Goiás — Sistema Integrado</p>
+            <h2 id="topbar-module-title">Painel Executivo</h2>
+            <p id="topbar-module-sub">Guarda Civil Municipal de Valparaíso de Goiás</p>
           </div>
         </div>
 
         <div class="topbar-actions">
-          <button class="btn btn-sm" id="btn-open-hash-modal" title="Consultar autenticidade de qualquer PDF emitido">
-            🔐 Consultar Hash
+          <button class="btn btn-sm" id="btn-open-hash-modal" title="Consultar autenticidade de documentos PDF emitidos">
+            <svg class="icon-svg sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>Consultar Hash</span>
           </button>
-          <button class="btn btn-sm" id="btn-backup-export" title="Exportar backup completo dos dados em JSON">
-            💾 Backup
+          <button class="btn btn-sm" id="btn-backup-export" title="Exportar dados em JSON">
+            <span>Exportar Dados</span>
           </button>
-          <button class="btn btn-sm" id="btn-backup-import" title="Restaurar backup JSON">
-            📂 Restaurar
+          <button class="btn btn-sm" id="btn-backup-import" title="Importar backup JSON">
+            <span>Importar</span>
           </button>
           <input type="file" id="input-backup-file" accept=".json" style="display:none;">
-          <button class="btn btn-sm btn-primary" id="btn-theme-toggle" title="Alternar Modo Noturno / Modo Claro">
-            🌙 Modo Noturno
+          <button class="btn btn-sm btn-secondary" id="btn-theme-toggle" title="Alternar entre Modo Claro e Modo Noturno">
+            <span>Modo Noturno</span>
           </button>
         </div>
       </header>
 
-      <main class="content-container" id="module-root">
-        <!-- Conteúdo dinâmico dos módulos -->
-      </main>
+      <main class="content-container" id="module-root"></main>
     </div>
   </div>
 
@@ -132,17 +128,17 @@
     <div class="modal-box" id="app-modal-box">
       <div class="modal-header">
         <h3 id="app-modal-title">Detalhes</h3>
-        <button class="btn btn-sm btn-ghost" id="app-modal-close">✕</button>
+        <button class="btn btn-xs btn-ghost" id="app-modal-close">Fechar</button>
       </div>
       <div class="modal-body" id="app-modal-body"></div>
       <div class="modal-footer" id="app-modal-footer"></div>
     </div>
   </div>
 
-  <!-- Toast Stack -->
+  <!-- Notificações -->
   <div class="toast-stack" id="toast-stack"></div>
 
-  <!-- Palco de Impressão PDF Institucional (oculto na tela, visível na impressão/PDF) -->
+  <!-- Palco de Impressão PDF Institucional -->
   <div id="pdf-print-stage"></div>
 
   <script src="intranet.js"></script>
